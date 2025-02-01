@@ -1,0 +1,4 @@
+*.log
+logs/
+request.json
+response.json
