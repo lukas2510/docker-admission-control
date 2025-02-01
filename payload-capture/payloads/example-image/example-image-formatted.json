@@ -1,0 +1,99 @@
+{
+  "kind": "AdmissionReview",
+  "apiVersion": "admission.k8s.io/v1",
+  "request": {
+    "uid": "54ebe376-1436-46b2-afc7-a65ee9536bb0",
+    "kind": {
+      "group": "",
+      "version": "v1",
+      "kind": "unknown"
+    },
+    "resource": {
+      "group": "",
+      "version": "v1",
+      "resource": "pods"
+    },
+    "requestKind": {
+      "group": "",
+      "version": "v1",
+      "kind": "unknown"
+    },
+    "requestResource": {
+      "group": "",
+      "version": "v1",
+      "resource": "pods"
+    },
+    "name": "unknown",
+    "namespace": "unknown-ns",
+    "operation": "CREATE",
+    "userInfo": {
+      "username": "root",
+      "uid": "0",
+      "groups": [
+        "root"
+      ]
+    },
+    "object": {
+      "kind": "Pod",
+      "apiVersion": "v1",
+      "metadata": {
+        "creationTimestamp": "None"
+      },
+      "spec": {
+        "volumes": [
+          {
+            "name": "vol1",
+            "emptyDir": {}
+          },
+          {
+            "name": "vol6",
+            "emptyDir": {}
+          }
+        ],
+        "containers": [
+          {
+            "name": "1caa3104e1dcad8bd7487787602a0a0a3af628a124cf2963780b0ae8a9883d23",
+            "image": "lukas2510/example-image@sha256:e4174e884f531fea43f98d721198e1b2faee9ebb02db6aff2ed263a1feb9f2e4",
+            "command": [
+              "cat",
+              "example.txt"
+            ],
+            "workingDir": "/app/",
+            "env": [
+              {
+                "name": "PATH",
+                "value": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+              },
+              {
+                "name": "HOSTNAME",
+                "value": "1caa3104e1dc"
+              }
+            ],
+            "resources": {},
+            "volumeMounts": [
+              {
+                "name": "vol1",
+                "mountPath": "/dev"
+              },
+              {
+                "name": "vol6",
+                "mountPath": "/dev/shm"
+              }
+            ],
+            "securityContext": {
+              "capabilities": {},
+              "privileged": "False",
+              "runAsUser": 1000,
+              "runAsGroup": 1000,
+              "runAsNonRoot": "True"
+            }
+          }
+        ]
+      },
+      "status": {}
+    },
+    "oldObject": "None",
+    "dryRun": "False",
+    "options": "None"
+  }
+}

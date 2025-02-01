@@ -1,0 +1,99 @@
+{
+    "kind": "AdmissionReview",
+    "apiVersion": "admission.k8s.io/v1",
+    "request": {
+        "uid": "9b3f1ee0-a2a7-4f36-b19e-13067a87f1e0",
+        "kind": {
+            "group": "",
+            "version": "v1",
+            "kind": "unknown"
+        },
+        "resource": {
+            "group": "",
+            "version": "v1",
+            "resource": "pods"
+        },
+        "requestKind": {
+            "group": "",
+            "version": "v1",
+            "kind": "unknown"
+        },
+        "requestResource": {
+            "group": "",
+            "version": "v1",
+            "resource": "pods"
+        },
+        "name": "unknown",
+        "namespace": "unknown-ns",
+        "operation": "CREATE",
+        "userInfo": {
+            "username": "root",
+            "uid": "0",
+            "groups": [
+                "root"
+            ]
+        },
+        "object": {
+            "kind": "Pod",
+            "apiVersion": "v1",
+            "metadata": {
+                "creationTimestamp": null
+            },
+            "spec": {
+                "volumes": [
+                    {
+                        "name": "vol1",
+                        "emptyDir": {}
+                    },
+                    {
+                        "name": "vol6",
+                        "emptyDir": {}
+                    }
+                ],
+                "containers": [
+                    {
+                        "name": "cc4968b973a29a0b30a27d29116b8f6377e1f3be82dca6eda2e303da4ad3cd4e",
+                        "image": "lukas2510/example-image@sha256:e4174e884f531fea43f98d721198e1b2faee9ebb02db6aff2ed263a1feb9f2e4",
+                        "command": [
+                            "cat",
+                            "example.txt"
+                        ],
+                        "workingDir": "/app/",
+                        "env": [
+                            {
+                                "name": "PATH",
+                                "value": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+                            },
+                            {
+                                "name": "HOSTNAME",
+                                "value": "cc4968b973a2"
+                            }
+                        ],
+                        "resources": {},
+                        "volumeMounts": [
+                            {
+                                "name": "vol1",
+                                "mountPath": "/dev"
+                            },
+                            {
+                                "name": "vol6",
+                                "mountPath": "/dev/shm"
+                            }
+                        ],
+                        "securityContext": {
+                            "capabilities": {},
+                            "privileged": false,
+                            "runAsUser": 1337,
+                            "runAsGroup": 1338,
+                            "runAsNonRoot": true
+                        }
+                    }
+                ]
+            },
+            "status": {}
+        },
+        "oldObject": null,
+        "dryRun": false,
+        "options": null
+    }
+}

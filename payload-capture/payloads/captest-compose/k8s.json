@@ -1,0 +1,116 @@
+{
+    "kind": "AdmissionReview",
+    "apiVersion": "admission.k8s.io/v1",
+    "request": {
+        "uid": "9e00f255-5176-4f33-b179-7ff78af07d94",
+        "kind": {
+            "group": "",
+            "version": "v1",
+            "kind": "unknown"
+        },
+        "resource": {
+            "group": "",
+            "version": "v1",
+            "resource": "pods"
+        },
+        "requestKind": {
+            "group": "",
+            "version": "v1",
+            "kind": "unknown"
+        },
+        "requestResource": {
+            "group": "",
+            "version": "v1",
+            "resource": "pods"
+        },
+        "name": "unknown",
+        "namespace": "unknown-ns",
+        "operation": "CREATE",
+        "userInfo": {
+            "username": "root",
+            "uid": "0",
+            "groups": [
+                "root"
+            ]
+        },
+        "object": {
+            "kind": "Pod",
+            "apiVersion": "v1",
+            "metadata": {
+                "creationTimestamp": "None"
+            },
+            "spec": {
+                "volumes": [
+                    {
+                        "name": "vol1",
+                        "emptyDir": {}
+                    },
+                    {
+                        "name": "vol6",
+                        "emptyDir": {}
+                    }
+                ],
+                "containers": [
+                    {
+                        "name": "d773c5d0bfd5710c217f59b7226a610cfa55b463f2f5e2dc1f41d4596d14fbad",
+                        "image": "debian@sha256:01559430c84e6bc864bed554345d1bfbfa94ac108ab68f39915cae34604b15c3",
+                        "command": [
+                            "sh",
+                            "-c",
+                            "apt-get update && apt-get install -y netcat && nc -l -p 80"
+                        ],
+                        "workingDir": "/data",
+                        "env": [
+                            {
+                                "name": "PATH",
+                                "value": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+                            },
+                            {
+                                "name": "HOSTNAME",
+                                "value": "d773c5d0bfd5"
+                            }
+                        ],
+                        "resources": {},
+                        "volumeMounts": [
+                            {
+                                "name": "vol1",
+                                "mountPath": "/dev"
+                            },
+                            {
+                                "name": "vol6",
+                                "mountPath": "/dev/shm"
+                            }
+                        ],
+                        "securityContext": {
+                            "capabilities": {
+                                "drop": [
+                                    "cap_chown",
+                                    "cap_dac_override",
+                                    "cap_fowner",
+                                    "cap_fsetid",
+                                    "cap_kill",
+                                    "cap_setgid",
+                                    "cap_setuid",
+                                    "cap_setpcap",
+                                    "cap_net_raw",
+                                    "cap_sys_chroot",
+                                    "cap_mknod",
+                                    "cap_audit_write",
+                                    "cap_setfcap"
+                                ]
+                            },
+                            "privileged": "False",
+                            "runAsUser": 0,
+                            "runAsGroup": 0,
+                            "runAsNonRoot": "False"
+                        }
+                    }
+                ]
+            },
+            "status": {}
+        },
+        "oldObject": "None",
+        "dryRun": "False",
+        "options": "None"
+    }
+}

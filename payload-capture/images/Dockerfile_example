@@ -1,0 +1,14 @@
+FROM debian:latest
+
+# Set working directory
+WORKDIR /app/
+
+# Create a sample file
+RUN echo "Hallo 123" > example.txt
+
+# Use the root user or create a new non-root user
+RUN useradd -m nonroot
+USER nonroot
+
+# Execute the command
+CMD [ "cat","example.txt"]

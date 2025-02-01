@@ -1,0 +1,9 @@
+### New Request ###
+{
+    "request": {
+        "uid": "12345",
+        "user": "admin",
+        "action": "create"
+    }
+}
+

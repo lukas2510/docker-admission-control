@@ -1,0 +1,11 @@
+{
+    "client_addr": "127.0.0.1:52402",
+    "level": "info",
+    "msg": "Received request.",
+    "req_body": "{\"kind\":\"AdmissionReview\",\"apiVersion\":\"admission.k8s.io/v1\",\"request\":{\"uid\":\"6a2fee9a-2a33-4d46-bcff-857dd0612795\",\"kind\":{\"group\":\"\",\"version\":\"v1\",\"kind\":\"unknown\"},\"resource\":{\"group\":\"\",\"version\":\"v1\",\"resource\":\"pods\"},\"requestKind\":{\"group\":\"\",\"version\":\"v1\",\"kind\":\"unknown\"},\"requestResource\":{\"group\":\"\",\"version\":\"v1\",\"resource\":\"pods\"},\"name\":\"unknown\",\"namespace\":\"unknown-ns\",\"operation\":\"CREATE\",\"userInfo\":{\"username\":\"root\",\"uid\":\"0\",\"groups\":[\"root\"]},\"object\":{\"kind\":\"Pod\",\"apiVersion\":\"v1\",\"metadata\":{\"creationTimestamp\":null},\"spec\":{\"volumes\":[{\"name\":\"vol1\",\"emptyDir\":{}},{\"name\":\"vol6\",\"emptyDir\":{}},{\"name\":\"vol7\",\"hostPath\":{\"path\":\"/var/lib/docker/volumes/e92ab4da05c1721959717f9d59221a571fcc8d5de550365fe62fd56708e25dad/_data\"}}],\"containers\":[{\"name\":\"9e2c583dadc2ee59d14b08e733a5be5de5a62237cb197da1baba9ed03591e8ad\",\"image\":\"redis@sha256:1fdb0fdda22ac64197a35153642b96b5abcf6d41c217c5a85cd82bbd4c34fcf6\",\"command\":[\"docker-entrypoint.sh\",\"redis-server\"],\"workingDir\":\"/data\",\"env\":[{\"name\":\"PATH\",\"value\":\"/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\"},{\"name\":\"HOSTNAME\",\"value\":\"9e2c583dadc2\"},{\"name\":\"GOSU_VERSION\",\"value\":\"1.17\"},{\"name\":\"REDIS_VERSION\",\"value\":\"6.2.17\"},{\"name\":\"REDIS_DOWNLOAD_URL\",\"value\":\"http://download.redis.io/releases/redis-6.2.17.tar.gz\"},{\"name\":\"REDIS_DOWNLOAD_SHA\",\"value\":\"f7aab300407aaa005bc1a688e61287111f4ae13ed657ec50ef4ab529893ddc30\"}],\"resources\":{},\"volumeMounts\":[{\"name\":\"vol1\",\"mountPath\":\"/dev\"},{\"name\":\"vol6\",\"mountPath\":\"/dev/shm\"},{\"name\":\"vol7\",\"mountPath\":\"/data\"}],\"securityContext\":{\"capabilities\":{},\"privileged\":false,\"runAsUser\":0,\"runAsGroup\":0,\"runAsNonRoot\":false}}]},\"status\":{}},\"oldObject\":null,\"dryRun\":false,\"options\":null}}",
+    "req_id": 2,
+    "req_method": "POST",
+    "req_params": {},
+    "req_path": "/v1/data/rules",
+    "time": "2025-01-10T10:05:50Z"
+}

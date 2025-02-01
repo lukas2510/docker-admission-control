@@ -1,0 +1,41 @@
+curl -X POST http://localhost:8181/v1/data/rules \
+  -H "Content-Type: application/json" \
+  -d '{
+    "input": {
+      "request": {
+        "object": {
+          "spec": {
+            "containers": [
+              {
+                "name": "test-container",
+                "securityContext": {
+                  "privileged": false
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  }'
+
+
+curl -X POST http://localhost:8181/v1/data/rules \
+  -H "Content-Type: application/json" \
+  -d '{
+    "request": {
+      "object": {
+        "spec": {
+          "containers": [
+            {
+              "name": "test-container",
+              "securityContext": {
+                "privileged": false
+              }
+            }
+          ]
+        }
+      }
+    }
+  }'
+

@@ -1,0 +1,13 @@
+{
+    "client_addr": "127.0.0.1:57892",
+    "level": "info",
+    "msg": "Sent response.",
+    "req_id": 2,
+    "req_method": "POST",
+    "req_path": "/v0/data/rules",
+    "resp_body": "{\"deny_because_privileged\":[\"Container '9e2c583dadc2ee59d14b08e733a5be5de5a62237cb197da1baba9ed03591e8ad' should not be run as privileged\"]}\n",
+    "resp_bytes": 141,
+    "resp_duration": 2.180823,
+    "resp_status": 200,
+    "time": "2025-01-10T13:18:40Z"
+}

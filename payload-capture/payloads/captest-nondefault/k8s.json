@@ -1,0 +1,104 @@
+{
+    "kind": "AdmissionReview",
+    "apiVersion": "admission.k8s.io/v1",
+    "request": {
+        "uid": "eb6ce29e-297f-4017-b475-6e8113e14f36",
+        "kind": {
+            "group": "",
+            "version": "v1",
+            "kind": "unknown"
+        },
+        "resource": {
+            "group": "",
+            "version": "v1",
+            "resource": "pods"
+        },
+        "requestKind": {
+            "group": "",
+            "version": "v1",
+            "kind": "unknown"
+        },
+        "requestResource": {
+            "group": "",
+            "version": "v1",
+            "resource": "pods"
+        },
+        "name": "unknown",
+        "namespace": "unknown-ns",
+        "operation": "CREATE",
+        "userInfo": {
+            "username": "root",
+            "uid": "0",
+            "groups": [
+                "root"
+            ]
+        },
+        "object": {
+            "kind": "Pod",
+            "apiVersion": "v1",
+            "metadata": {
+                "creationTimestamp": null
+            },
+            "spec": {
+                "volumes": [
+                    {
+                        "name": "vol1",
+                        "emptyDir": {}
+                    },
+                    {
+                        "name": "vol6",
+                        "emptyDir": {}
+                    }
+                ],
+                "containers": [
+                    {
+                        "name": "53fc8ec0052f91429ef73171c3ca40bf406e9b5f1bf5419e086a6020be395486",
+                        "image": "debian@sha256:01559430c84e6bc864bed554345d1bfbfa94ac108ab68f39915cae34604b15c3",
+                        "command": [
+                            "sh",
+                            "-c",
+                            "apt-get update && apt-get install -y netcat && nc -l -p 80"
+                        ],
+                        "workingDir": "/data",
+                        "env": [
+                            {
+                                "name": "PATH",
+                                "value": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+                            },
+                            {
+                                "name": "HOSTNAME",
+                                "value": "53fc8ec0052f"
+                            }
+                        ],
+                        "resources": {},
+                        "volumeMounts": [
+                            {
+                                "name": "vol1",
+                                "mountPath": "/dev"
+                            },
+                            {
+                                "name": "vol6",
+                                "mountPath": "/dev/shm"
+                            }
+                        ],
+                        "securityContext": {
+                            "capabilities": {
+                                "add": [
+                                    "cap_bpf"
+                                ]
+                            },
+                            "privileged": false,
+                            "runAsUser": 0,
+                            "runAsGroup": 0,
+                            "runAsNonRoot": false
+                        }
+                    }
+                ]
+            },
+            "status": {}
+        },
+        "oldObject": null,
+        "dryRun": false,
+        "options": null
+    }
+}

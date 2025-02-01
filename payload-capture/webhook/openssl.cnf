@@ -1,0 +1,21 @@
+[ req ]
+default_bits = 2048
+default_keyfile = privkey.pem
+distinguished_name = req_distinguished_name
+x509_extensions = v3_ca
+prompt = no
+
+[ req_distinguished_name ]
+C = US
+ST = State
+L = City
+O = MyOrg
+OU = MyOrgUnit
+CN = 10.0.2.15  # IP-Adresse als CN
+
+[ v3_ca ]
+subjectAltName = @alt_names
+
+[ alt_names ]
+IP.1 = 10.0.2.15  # IP-Adresse im SAN
+DNS.1 = localhost  # optional, falls du auch DNS-Namen verwenden willst

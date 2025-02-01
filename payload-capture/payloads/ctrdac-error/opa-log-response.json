@@ -1,0 +1,13 @@
+{
+    "client_addr": "127.0.0.1:52402",
+    "level": "info",
+    "msg": "Sent response.",
+    "req_id": 2,
+    "req_method": "POST",
+    "req_path": "/v1/data/rules",
+    "resp_body": "{\"result\":{\"deny_because_privileged\":[]},\"warning\":{\"code\":\"api_usage_warning\",\"message\":\"'input' key missing from the request\"}}\n",
+    "resp_bytes": 130,
+    "resp_duration": 0.272867,
+    "resp_status": 200,
+    "time": "2025-01-10T10:05:50Z"
+}

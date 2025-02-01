@@ -1,0 +1,9 @@
+{
+    "result": {
+        "deny_because_privileged": []
+    },
+    "warning": {
+        "code": "api_usage_warning",
+        "message": "'input' key missing from the request"
+    }
+}

@@ -1,0 +1,109 @@
+{
+    "kind": "AdmissionReview",
+    "apiVersion": "admission.k8s.io/v1",
+    "request": {
+        "uid": "e8a9688c-8c60-4f9d-b9a9-649b109a531e",
+        "kind": {
+            "group": "",
+            "version": "v1",
+            "kind": "unknown"
+        },
+        "resource": {
+            "group": "",
+            "version": "v1",
+            "resource": "pods"
+        },
+        "requestKind": {
+            "group": "",
+            "version": "v1",
+            "kind": "unknown"
+        },
+        "requestResource": {
+            "group": "",
+            "version": "v1",
+            "resource": "pods"
+        },
+        "name": "unknown",
+        "namespace": "unknown-ns",
+        "operation": "CREATE",
+        "userInfo": {
+            "username": "root",
+            "uid": "0",
+            "groups": [
+                "root"
+            ]
+        },
+        "object": {
+            "kind": "Pod",
+            "apiVersion": "v1",
+            "metadata": {
+                "creationTimestamp": null
+            },
+            "spec": {
+                "volumes": [
+                    {
+                        "name": "vol1",
+                        "emptyDir": {}
+                    },
+                    {
+                        "name": "vol6",
+                        "emptyDir": {}
+                    },
+                    {
+                        "name": "vol7",
+                        "hostPath": {
+                            "path": "/var/lib/docker/volumes/2cd1ace842c30f26e1238fe6b0c1b250c2fd191699d3d975257f162dc0942241/_data"
+                        }
+                    }
+                ],
+                "containers": [
+                    {
+                        "name": "f6f5ac9326693f91a49b78ae08efaee990cb39ff6cb8525e9282975fff623e05",
+                        "image": "busybox@sha256:db142d433cdde11f10ae479dbf92f3b13d693fd1c91053da9979728cceb1dc68",
+                        "command": [
+                            "touch",
+                            "/icanwrite/here"
+                        ],
+                        "workingDir": "/",
+                        "env": [
+                            {
+                                "name": "PATH",
+                                "value": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+                            },
+                            {
+                                "name": "HOSTNAME",
+                                "value": "f6f5ac932669"
+                            }
+                        ],
+                        "resources": {},
+                        "volumeMounts": [
+                            {
+                                "name": "vol1",
+                                "mountPath": "/dev"
+                            },
+                            {
+                                "name": "vol6",
+                                "mountPath": "/dev/shm"
+                            },
+                            {
+                                "name": "vol7",
+                                "mountPath": "/icanwrite"
+                            }
+                        ],
+                        "securityContext": {
+                            "capabilities": {},
+                            "privileged": false,
+                            "runAsUser": 0,
+                            "runAsGroup": 0,
+                            "runAsNonRoot": false
+                        }
+                    }
+                ]
+            },
+            "status": {}
+        },
+        "oldObject": null,
+        "dryRun": false,
+        "options": null
+    }
+}

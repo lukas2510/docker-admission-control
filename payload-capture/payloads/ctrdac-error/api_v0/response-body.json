@@ -1,0 +1,5 @@
+{
+    "deny_because_privileged": [
+        "Container '9e2c583dadc2ee59d14b08e733a5be5de5a62237cb197da1baba9ed03591e8ad' should not be run as privileged"
+    ]
+}

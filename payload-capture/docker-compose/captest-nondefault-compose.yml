@@ -1,0 +1,20 @@
+version: '3.9'
+
+services:
+  app:
+    image: debian:bullseye
+    container_name: captest
+    command: ["sh", "-c", "apt-get update && apt-get install -y netcat && nc -l -p 80"]
+    cap_add:
+      - CAP_BPF # Not part of the default set of capabilities
+    cap_drop:
+      - CAP_BLOCK_SUSPEND # Not part of the default set of capabilities
+    working_dir: /data
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+          cpus: '0.50'
+
+volumes:
+  data:
