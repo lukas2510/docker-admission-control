@@ -1,0 +1,478 @@
+% !TeX root = ../main.tex
+% Add the above to each chapter to make compiling the PDF easier in some editors.
+
+\chapter{Terms and Definitions}\label{chapter:terms_definitions}
+
+\section{Industrial Edge}
+This section focuses specifically on Siemens Industrial Edge (\ac{SIE}). While edge computing encompasses various concepts and implementations, the following discussion explores Siemens' approach, outlining its components, architecture, and role within \acp{IAP}.
+
+\subsection{Definition and Purpose}
+
+\ac{SIE} functions as an \textit{edge computing platform} for \acp{IAP}. It processes and analyzes data closer to the source, reducing latency and enhancing real-time decision-making. Unlike traditional cloud-based solutions, \ac{SIE} enables decentralized computing, particularly in industrial environments with critical low latency and high availability \cite{siemens_edge_getstarted, siemens_edge_overview}.
+
+The platform integrates seamlessly with Siemens automation systems, providing a scalable and flexible solution for managing Industrial Edge Devices (\acp{IED}) and \acp{IAP}. It supports various industrial use cases, including predictive maintenance, real-time analytics, and local data processing \cite{siemens_edge_overview}.
+
+\ac{SIE} serves as the motivational example from the industry for this applied research, but the concept introduced later in this thesis applies to other edge computing contexts as well.
+
+\subsection{Core Components}
+\ac{SIE} consists of three primary components that work together to create a comprehensive edge computing environment:
+
+\begin{itemize}
+    \item \textbf{Industrial Edge Devices (\acp{IED})}: These devices execute \ac{SIE} applications. They collect and process operational data, run \acp{IAP}, and enable real-time decision-making. \acp{IED} include physical devices, such as Siemens SIMATIC \acp{IPC}, and virtualized instances running on IT infrastructure \cite{ siemens_edge_overview, siemens_edge_devices}.
+    \item \textbf{Industrial Edge Applications (\acp{IAP})}: \acp{IAP} operate as containerized software solutions specifically designed for \acp{IED}. They provide functionalities such as data collection, real-time analytics, and predictive maintenance. Users can obtain \acp{IAP} from Siemens, third-party developers or create custom-built solutions. They deploy these applications through the Industrial Edge Hub (\ac{IEH}) and manage them via the Industrial Edge Management (\ac{IEM}) system \cite{siemens_edge_apps, siemens_edge_developer_guide, siemens_edge_apps_docs}.
+    \item \textbf{Industrial Edge Hub (\ac{IEH}) and Industrial Edge Management (\ac{IEM})}: The \ac{IEH} functions as a central repository where users access and distribute \acp{IAP}. The \ac{IEM} system administers \acp{IED} and \acp{IAP}, handling device onboarding, remote updates, security enforcement, and performance monitoring \cite{siemens_edge_getstarted, siemens_edge_hub, siemens_edge_management}.
+\end{itemize}
+
+These components interact seamlessly within an industrial environment. \acp{IED} form the foundation, running containerized \acp{IAP} that originate from the \ac{IEH} and deploy via the \ac{IEM}. This architecture streamlines and scales industrial edge computing ecosystems.
+
+\autoref{fig:industrial_edge_architecture} provides an overview of the \ac{SIE} system, showcasing the interconnections between the core components.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.8\textwidth]{figures/industrial_edge_architecture.png}
+    \caption{Siemens Industrial Edge Architecture \cite{siemens_edge_portal}}
+    \label{fig:industrial_edge_architecture}
+\end{figure}
+
+\subsection{Industrial Edge Devices}
+\ac{SIE} supports various hardware devices that operate efficiently in industrial environments. In real-world scenarios, dedicated physical edge devices such as Siemens SIMATIC \acp{IPC} deliver high performance and resilience under industrial conditions. However, for testing and development purposes, virtualized environments running on standard IT infrastructure offer a flexible alternative \cite{ siemens_edge_getstarted, siemens_edge_overview, siemens_edge_devices}.
+
+\subsection{Industrial Edge Applications}
+Developers create Industrial Edge Applications (\acp{IAP}) as containerized software solutions explicitly for \acp{IED}. They enable data collection, real-time analytics, and predictive maintenance at the edge level.
+
+\begin{itemize}
+    \item \textbf{Siemens \acp{IAP}}: Siemens provides a range of pre-developed \acp{IAP} optimized for industrial use cases. These include solutions for monitoring, data visualization, and automation control \cite{siemens_edge_apps}.
+    \item \textbf{Third-Party and Custom \acp{IAP}}: The Industrial Edge ecosystem allows third-party developers and enterprises to create and deploy their \acp{IAP}. These \acp{IAP} can be distributed through the Industrial Edge Marketplace and managed via the \ac{IEM} system \cite{siemens_edge_developer_guide, siemens_edge_apps_docs}.
+\end{itemize}
+
+Users deploy \acp{IAP} as Docker containers, ensuring flexibility, security, and easy updates. Containerization enables seamless integration into existing industrial environments while allowing users to scale \acp{IAP} across multiple \acp{IED}. These applications enhance industrial process efficiency by enabling local data processing and reducing reliance on cloud computing \cite{siemens_edge_getstarted, siemens_edge_developer_guide}.
+
+\section{Security of Containers and Docker}
+\acp{IAP} use containers and Docker Compose as their foundation. Therefore, this section introduces these fundamental concepts.
+
+\subsection{Docker Compose}
+Docker Compose simplifies the definition and management of applications that consist of multiple containers by using a YAML configuration file. It helps orchestrate these containerized services by allowing users to define service interactions, share resources, and configure networking. With Docker Compose, users specify service definitions, container images, commands, and dependencies within a \texttt{docker-compose.yml} file \cite{docker_compose_docs}.
+
+A typical \texttt{docker-compose.yml} file defines services, networks, and volumes. The following example illustrates a simple setup with an Nginx web server and a PostgreSQL database:
+
+\begin{minted}[
+    linenos=table,
+    breaklines,
+    frame=lines,
+    fontsize=\small,
+    tabsize=2,
+    breakanywhere
+    ]{yaml}
+version: "3.8"
+
+services:
+  web:
+    image: nginx:latest
+    ports:
+      - "8080:80"
+    volumes:
+      - web-data:/usr/share/nginx/html
+    depends_on:
+      - db
+
+  db:
+    image: postgres:latest
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: secret
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    networks:
+      - app-network
+
+networks:
+  app-network:
+
+volumes:
+  web-data:
+  db-data:
+\end{minted}
+
+With a single command, developers can start all defined services:
+
+\begin{verbatim}
+docker compose up -d
+\end{verbatim}
+
+This command launches all containers in detached mode while automatically setting up networks and volumes \cite{docker_compose_docs}.
+
+\subsection{Container Execution Flow}
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.8\textwidth]{figures/container-workflow.pdf}
+    \caption{Overview of Docker Container Execution Flow}
+    \label{fig:docker_execution_flow}
+\end{figure}
+~\autoref{fig:docker_execution_flow} illustrates how a container executes, starting from the high-level Docker daemon to its management by \texttt{containerd}. The following subsections describe the principal components that drive this process.
+
+\subsection{Docker Daemon (\texttt{dockerd})}
+The Docker daemon, \texttt{dockerd}, mediates between the Docker \ac{CLI} and the underlying container runtime. When a user executes a command like \texttt{docker run}, the Docker client converts it into an \ac{API} request and sends it to \texttt{dockerd}. The daemon processes the request and instructs \texttt{containerd} to start container creation. It manages images by retrieving them from a registry and passing them to \texttt{containerd}, while also overseeing the entire container life cycle through operations such as \texttt{CreateContainer}, \texttt{StartContainer}, and \texttt{DeleteContainer}.
+
+\subsection{Container Runtime (\texttt{containerd})}
+\texttt{Containerd} manages the entire container lifecycle. When \texttt{dockerd} requests the creation of a new container, \texttt{containerd} converts the Docker image into an Open Container Initiative (\ac{OCI}) bundle and generates an \ac{OCI}-compliant specification file (\texttt{config.json}).  
+This file defines process arguments, environment variables, and namespace configurations. After generating the specification, \texttt{containerd} executes the container and ensures it runs in an isolated environment.
+
+\begin{minted}[
+    linenos=table,
+    breaklines,
+    frame=lines,
+    fontsize=\small,
+    tabsize=2,
+    breakanywhere
+    ]{json}
+{
+    "ociVersion": "1.2.0",
+    "process": {
+        "user": {
+            "uid": 1000,
+            "gid": 1000
+        },
+        "args": ["myapp", "--config", "/etc/config.yaml"],
+        "env": ["PATH=/usr/bin", "LANG=C.UTF-8"],
+        "cwd": "/app",
+        "capabilities": {
+            "bounding": ["CAP_NET_BIND_SERVICE", "CAP_SYS_CHROOT"],
+            "effective": ["CAP_NET_BIND_SERVICE"],
+            "permitted": ["CAP_NET_BIND_SERVICE"]
+        }
+    },
+    "root": {
+        "path": "/var/lib/container-rootfs"
+    },
+    "linux": {
+        "namespaces": [
+            {"type": "mount"},
+            {"type": "network"},
+            {"type": "pid"},
+            {"type": "ipc"},
+            {"type": "uts"}
+        ],
+        "seccomp": {
+            "defaultAction": "SCMP_ACT_ERRNO",
+            "syscalls": [
+                {
+                    "names": ["read", "write", "open"],
+                    "action": "SCMP_ACT_ALLOW"
+                }
+            ]
+        }
+    }
+}
+\end{minted}
+
+\subsection{Docker Security Options}
+Security plays a crucial role in containerized applications. Docker offers several security mechanisms to limit privileges, enforce isolation, and reduce the attack surface. This section briefly introduces these security improvements, which the Evaluation chapter will explore in greater depth.
+Key security options in Docker include:
+\begin{itemize}
+    \item \texttt{privileged:} \texttt{false} - Restricts container permissions to enhance security.
+    \item \texttt{cap\_drop:} \texttt{ALL} - Removes all unnecessary Linux capabilities to minimize potential security risks.
+    \item \texttt{user:} \texttt{"1001:1001"} - Runs the container as a non-root user and group to prevent privilege escalation.
+    \item \texttt{security\_opt:} \texttt{no-new-privileges:} \texttt{true} - Blocks processes inside the container from gaining additional privileges.
+    \item \texttt{seccomp:} \texttt{default.json} - Applies a Seccomp profile to restrict available system calls.
+\end{itemize}
+
+\begin{minted}[
+    linenos=table,
+    breaklines,
+    frame=lines,
+    fontsize=\small,
+    tabsize=2,
+    breakanywhere
+    ]{yaml}
+version: "3.8"
+
+services:
+  web:
+    image: nginx:latest
+    ports:
+      - "80:80"
+    volumes:
+      - web-data:/usr/share/nginx/html
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    user: "1001:1001"
+    depends_on:
+      - db
+
+  db:
+    image: postgres:latest
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: secret
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    read_only: true
+    security_opt:
+      - seccomp:default.json
+    cap_drop:
+      - ALL
+    user: "1002:1002"
+
+volumes:
+  web-data:
+  db-data:
+\end{minted}
+
+These security settings strengthen isolation and reduce attack vectors while maintaining ease of deployment and management with Docker Compose \cite{docker_compose_docs}.
+
+\subsection{Admission Controller}
+Admission controllers play a fundamental role in security and policy enforcement by controlling access to resources and managing changes in data processing environments. They act as intermediaries that verify and evaluate incoming requests before the system processes them.
+
+Containerized environments, cloud platforms, and security architectures frequently use these mechanisms to enforce security policies and prevent unauthorized actions. An admission controller checks modifies or completely rejects requests based on predefined rules.
+
+It analyzes \ac{API} requests or system commands to determine whether the requested action complies with established security, operational, or compliance policies. Through these controls, admission controllers help maintain the integrity and security of distributed and containerized environments \cite{styra_admission_control, k8s_admission_controllers}.
+
+\subsubsection{Kubernetes Admission Control}
+The Admission Control system in Kubernetes consists of Admission Webhooks that intercept and check incoming requests to the \ac{API} server. As soon as a request is submitted, it goes through several processing stages, including authentication, authorization, and admission control. Admission controllers can either validate or modify incoming requests before they are processed further \cite{k8s_admission_controllers}.
+
+\subsubsection{Admission Request}
+An admission request is a JSON message sent to the admission controller and contains information about the requested operation. This data includes meta-information about the object that will be created, updated, or deleted. Kubernetes enables the application of Admission Control at different levels:
+
+\begin{itemize}
+    \item \textbf{Pod-Level Admission Control:} Checks the configurations of entire pods, including resource limits, security policies, and scheduling restrictions.
+    \item \textbf{Container-Level Admission Control:} Evaluates the configuration of individual containers within a pod, particularly security policies, image restrictions, and runtime conditions.
+\end{itemize}
+
+In our use case, only the container-level admission control is relevant, as we do not manage a complete Kubernetes cluster but use the admission control functionality specifically for the security of the container runtime environment.
+
+An example of an admission request JSON:
+
+\begin{minted}[
+    linenos=table,
+    breaklines,
+    frame=lines,
+    fontsize=\small,
+    tabsize=2,
+    breakanywhere
+    ]{json}
+{
+    "kind": "AdmissionReview",
+    "apiVersion": "admission.k8s.io/v1",
+    "request": {
+        "uid": "ce6740ad-704e-45df-adcd-6d3f9e04c22e",
+        "kind": {
+            "group": "",
+            "version": "v1",
+            "kind": "unknown"
+        },
+        "name": "unknown",
+        "namespace": "unknown-ns",
+        "operation": "CREATE",
+        "userInfo": {
+            "username": "root",
+            "uid": "0",
+            "groups": [
+                "root"
+            ]
+        },
+        "object": {
+            "kind": "Pod",
+            "apiVersion": "v1",
+            "spec": {
+                "volumes": [
+                    {
+                        "name": "vol1",
+                        "emptyDir": {}
+                    },
+                    {
+                        "name": "vol6",
+                        "emptyDir": {}
+                    }
+                ],
+                "containers": [
+                    {
+                        "name": "example-container",
+                        "image": "example-image@sha256:a7f643614a52a5f132c59e0900715f2da667532d05151e61f133578f0101bfbd",
+                        "command": [
+                            "/docker-entrypoint.sh"
+                        ],
+                        "workingDir": "/",
+                        "env": [
+                            {
+                                "name": "PATH",
+                                "value": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+                            }
+                        ],
+                        "resources": {},
+                        "volumeMounts": [
+                            {
+                                "name": "vol1",
+                                "mountPath": "/dev"
+                            },
+                            {
+                                "name": "vol6",
+                                "mountPath": "/dev/shm"
+                            }
+                        ],
+                        "securityContext": {
+                            "capabilities": {
+                                "add": [
+                                    "cap_net_admin"
+                                ]
+                            },
+                            "privileged": true,
+                            "runAsUser": 0,
+                            "runAsGroup": 0,
+                            "runAsNonRoot": false
+                        }
+                    }
+                ]
+            },
+            "status": {}
+        },
+        "oldObject": null,
+        "dryRun": false,
+        "options": null
+    }
+}
+\end{minted}
+
+In the lines from 21 onwards, we observe that the request defines a \texttt{Pod} object containing metadata and a specification section. Within the \texttt{spec} section is a \texttt{containers} field, which lists the individual \texttt{containers} inside the Pod. In this case, the \texttt{Pod} consists of a single container named \texttt{example-container}. The system configures this container with an \texttt{image}, a \texttt{securityContext}, and volume mounts.
+
+Since our primary focus is on container-level security, we analyze the entire configuration within the \texttt{containers} field, including mounted volumes, as they can introduce potential security risks. Our analysis primarily centers on container specifications because, in our setup, we do not work with complete Kubernetes Pods. Instead, we leverage admission control mechanisms exclusively for container security. \autoref{chapter:approach} will explain this approach in greater detail.
+
+\subsubsection{Admission Response}
+Once the admission controller evaluates the request, it returns an admission response, indicating whether it is approved or denied. If the admission controller denies the request, it can include a message explaining the reason for rejection
+
+Example of an admission response:
+\begin{minted}[
+    linenos=table,
+    breaklines,
+    frame=lines,
+    fontsize=\small,
+    tabsize=2,
+    breakanywhere
+    ]{json}
+{
+    "apiVersion": "admission.k8s.io/v1",
+    "kind": "AdmissionReview",
+    "response": {
+        "uid": "12345",
+        "allowed": false,
+        "status": {
+            "message": "Security policy violation: Privileged containers are not allowed."
+        }
+    }
+}
+\end{minted}
+
+By embedding such messages, admission controllers increase transparency in security decisions and enforce compliance with security policies before executing a workload.
+
+\subsubsection{Open Policy Agent}
+We have selected \ac{OPA} as our admission controller to ensure robust policy enforcement in our system. This decision allows us to dynamically enforce security, compliance, and access control policies across our infrastructure. By integrating \ac{OPA}, we can centrally manage policies and apply them consistently across all services, ensuring higher security and governance.
+
+\ac{OPA} is an open-source, general-purpose policy engine that unifies policy enforcement across different stack layers. \ac{OPA} employs a high-level declarative language called Rego to define policies as code. This approach lets you decouple policy decision-making from policy enforcement, enabling consistent policy application across various environments, including microservices, Kubernetes, and \ac{API} gateways \cite{opa_docs}.
+
+\subsubsection{How \ac{OPA} Works}
+\ac{OPA} evaluates incoming requests against predefined policies, as illustrated in \autoref{fig:opa-overview}.
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.8\textwidth]{figures/OPA_Overview.png}
+\caption{Overview of the architecture of \ac{OPA} and its policy decoupling \cite{opa_docs}}
+\label{fig:opa-overview}
+\end{figure}
+The process works as follows:
+\begin{enumerate}
+\item A service receives a request, event, or other input that requires a policy decision.
+\item The service sends a query to \ac{OPA}. This query can be any JSON value, allowing for flexible input structures.
+\item \ac{OPA} evaluates the query against its policies and data:
+\begin{itemize}
+\item Policies are written in Rego, the purpose-built policy language of \ac{OPA}.
+\item Data is stored in JSON format, which can include configuration settings, historical information, or any other relevant data.
+\end{itemize}
+\item \ac{OPA} returns a decision to the service. This decision can also be any JSON value, providing flexibility in the response format.
+\end{enumerate}
+This architecture demonstrates the concept of policy decoupling by having \ac{OPA} handle policy decision-making, and the service manages policy enforcement. This separation allows centralized policy management and consistent application across various services and systems.
+
+\subsubsection{Rego}
+Rego is the declarative query language of \ac{OPA}, designed to facilitate the creation of policies. Rego is human-readable and enables you to define rules that evaluate true or false based on input data. Rego policies comprise rules and expressions that enforce specific constraints or conditions. Rego operates on JSON data structures, making it compatible with modern \ac{API}s and cloud-native environments. It uses logical expressions to evaluate input data against defined policies, returning decisions based on whether the expressions are true or false \cite{rego_docs}.
+
+\subsubsection{Rego Syntax - A brief overview:}
+
+Rego policies are structured around rules, expressions, variables, and data, collectively defining policy decisions. Let's illustrate these concepts with a simplified example relevant to Kubernetes admission control \cite{rego_docs}.
+
+\begin{itemize}
+    \item \textbf{Rules:} Rego policies consist of rules that define conditions for policy enforcement. A rule executes when its conditions evaluate to true, allowing it to determine whether a specific action, such as permitting or denying a container, should be taken.
+
+    \item \textbf{Variables:} Rego allows storing values in variables for better readability and reusability within policies. For instance, the user ID that the container runs as can be assigned to a variable:
+    \begin{lstlisting}[language=rego]
+    user := container.securityContext.runAsUser
+    \end{lstlisting}
+
+    \item \textbf{Expressions:} Expressions within rules evaluate the input data and determine whether conditions are met. They can involve logical operations, comparisons, or function calls. For example, an expression could check if a container is running as root user:
+    \begin{lstlisting}[language=rego]
+    user == 0
+    \end{lstlisting}
+
+    \item \textbf{Iteration with Some:} The \texttt{some} keyword is used to iterate over elements in a collection. For example, iterating over all containers in a pod:
+    \begin{lstlisting}[language=rego]
+    some container in input.request.object.spec.containers
+    \end{lstlisting}
+
+\end{itemize}
+
+To illustrate, consider a simple Rego rule that denies containers running as root:
+
+\begin{lstlisting}[
+caption={Example Rego Rule for Disallowing Root Containers}, 
+label={lst:rego_root}, 
+language=rego
+]
+package kubernetes.admission
+
+import rego.v1
+
+# Deny rule to prevent containers running as root
+deny contains msg if {
+    some container in input.request.object.spec.containers
+    user := container.securityContext.runAsUser
+    user == 0
+    msg := sprintf(
+        "Security risk: Container '%v' must not run as root.",
+        [container.name]
+    )
+}
+\end{lstlisting}
+
+The rule processes all containers in a Kubernetes admission request and checks the user ID assigned to each one. If it detects a user ID of 0, indicating that the container runs as root, it generates a formatted message using \texttt{sprintf}. The rule adds this message to the \texttt{deny} set. If it finds no root containers, the \texttt{deny} set remains empty; otherwise, it contains messages identifying the non-compliant containers. This mechanism ensures that the system admits only compliant workloads, enhancing security by preventing privileged execution.
+
+
+\section{ctrdac}
+\texttt{ctrdac} is a lightweight proxy between \texttt{dockerd} and \texttt{containerd}, intercepting container creation requests. Google developed \texttt{ctrdac} to introduce security validation mechanisms into containerized environments by integrating admission control policies at the runtime level. As an open-source project, \texttt{ctrdac} does not receive official support from Google. Additionally, Google released \texttt{ctrdac} on 20 March 2024, making it a relatively new project \cite{ctrdac_github}.
+
+\subsection{Webhook Functionality}
+\texttt{ctrdac} functions as a webhook that intercepts all container creation requests initiated by \texttt{dockerd}. Instead of forwarding these requests directly to \texttt{containerd}, it routes them through an external Admission Controller, which enforces security policies before instantiating any containers \cite{ctrdac_github}. This mechanism follows the same conceptual approach as Kubernetes Admission Controllers, discussed in the previous section.
+
+\subsection{Translation Capabilities}
+\texttt{ctrdac} converts container creation requests into Kubernetes \texttt{AdmissionReview} objects, enabling compatibility with existing Kubernetes-native admission controllers. If Kubernetes integration is unnecessary, setting the \texttt{-no-k8s-conversion} flag ensures that \texttt{ctrdac} forwards the complete \ac{OCI} specification from \texttt{containerd} to the specified Admission Controller without modification \cite{ctrdac_github}.
+
+\subsubsection{Kubernetes \texttt{AdmissionReview} Conversion Process}
+\texttt{ctrdac} generates a Kubernetes \texttt{AdmissionReview} request containing a Pod object with a single container. It derives this container's specifications from the \ac{OCI} runtime specification provided by \texttt{containerd}. \texttt{ctrdac} then translates the \ac{OCI} specification into the Kubernetes container specification format, including fields such as \texttt{image}, \texttt{command}, \texttt{env}, and \texttt{securityContext}.
+
+As explained in the previous section on Kubernetes Admission Control, an \texttt{Admission\allowbreak Review} request typically includes both Pod-level and Container-level specifications. However, since our environment does not run a complete Kubernetes infrastructure, it manages only individual containers rather than actual Pods. To comply with the Kubernetes \ac{API} format, \texttt{ctrdac} creates a minimal Pod object that encapsulates the container being created. Although this Pod does not exist, \texttt{ctrdac} adds it as a structural requirement to produce a valid \texttt{AdmissionReview} request.
+
+Within this constructed Pod object, \texttt{ctrdac} places the container information derived from the \ac{OCI} specification received from 	\texttt{containerd}. The relevant container attributes, such as \texttt{image}, \texttt{volumes}, and \texttt{securityContext}, are mapped accordingly to the Kubernetes container specification format. This translation ensures that security policies can be applied effectively while maintaining compatibility with Kubernetes-native admission controllers.
+
+\subsubsection{Bypassing Kubernetes Conversion: Forwarding \ac{OCI} Directly}
+If the translation remains incomplete or requires additional information, having the option to forward the entire \ac{OCI} specification directly to the Admission Controller proves beneficial. This approach prevents losing critical security details during the conversion process. However, \autoref{chapter:evaluation} will further analyze the effectiveness of this translation and its impact on security enforcement.
+
+\subsection{Advantages of ctrdac}
+The introduction of \texttt{ctrdac} provides several key advantages in securing containerized environments:
+
+\begin{itemize}
+    \item \textbf{Flexibility in Admission Control:} By allowing integration with any Kubernetes-native Admission Controller, \texttt{ctrdac} enables the enforcement of custom security policies tailored to specific environments and compliance requirements.
+    \item \textbf{No Need for a complete Kubernetes Cluster:} Unlike traditional admission control solutions that require a complete Kubernetes cluster, \texttt{ctrdac} operates directly at the container runtime level. This significantly reduces resource overhead and complexity, making it suitable for lightweight edge computing deployments.
+    \item \textbf{Enhanced Security Compliance:} By translating container creation requests into \texttt{AdmissionReview} objects, \texttt{ctrdac} enables organizations to leverage existing Kubernetes security policies, ensuring that best practices are followed even in non-Kubernetes environments.
+    \item \textbf{Fine-Grained Security Control:} Bypassing Kubernetes conversion allows for precise security enforcement based on the complete \texttt{containerd} request, which retains details that might be lost in Kubernetes-native admission control.
+    \item \textbf{Active Development and Open-Source Contribution:} Being an open-source project, \texttt{ctrdac} benefits from continuous development and contributions from the community. However, given its relatively young age (11 months), its feature set and stability are still evolving.
+\end{itemize}
+
+These advantages make \texttt{ctrdac} an essential component for integrating security validation into containerized environments without the operational burden of maintaining a complete Kubernetes infrastructure.

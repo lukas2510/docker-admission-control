@@ -1,0 +1,280 @@
+% !TeX root = ../main.tex
+% Add the above to each chapter to make compiling the PDF easier in some editors.
+
+\chapter{Evaluation}\label{chapter:evaluation}
+This chapter evaluates the effectiveness of \texttt{ctrdac} in enforcing security policies in an \ac{IE} environment. The evaluation directly addresses the research questions introduced in Chapter~\ref{chapter:introduction}:
+\begin{itemize}
+    \item \textbf{To what extent does \texttt{ctrdac} enable secure and efficient Admission Control for \ac{IE} computing?}
+    \item \textbf{How significant is the rate at which \texttt{ctrdac} falsely classifies applications as dangerous when using Open Policy Agent (\ac{OPA}), based on known malicious container deployments?}
+\end{itemize}
+
+To answer these questions, we analyze how well \texttt{ctrdac} facilitates secure and efficient Admission Control mechanisms and evaluate its false positive rate when leveraging \ac{OPA} for policy enforcement. By testing \texttt{ctrdac} against known malicious container deployments, we assess its capability to detect and block security violations while minimizing unintended disruptions to legitimate applications. The results provide insights into the practical feasibility of integrating \texttt{ctrdac} into real-world industrial environments and its impact on security policy enforcement.
+
+\section{Evaluation Environment Setup}
+This section explains how we implemented the approach outlined in~\autoref{chapter:approach} using Terraform, Ansible, and \ac{AWS}. This setup creates a controlled environment to evaluate the security mechanisms of \texttt{ctrdac} in an automated, reproducible, and scalable manner.
+
+\subsection{Why Virtual Machines Instead of Real Industrial Edge Devices?}
+We conducted testing using Linux \acp{VM} instead of Siemens \acp{IED}. Here are the primary reasons for this decision:
+
+\begin{itemize}
+    \item \textbf{Identical Runtime Environment for dockerd, containerd, and ctrdac:} One of the main reasons for using Linux \acp{VM} is that \texttt{dockerd}, \texttt{containerd}, and \texttt{ctrdac} function identically on both \acp{VM} and Siemens \acp{IED}. This ensures that the security and admission control tests conducted in the virtual environment yield results that are directly transferable to industrial deployments. Since these components follow \ac{OCI} standards, behavior and performance remain consistent regardless of the underlying hardware.
+    \item \textbf{Reproducibility and Isolation:} \acp{VM} allow for creating standardized and repeatable testing environments. Virtualization allows every experiment to be conducted in an identical setting, ensuring that hardware inconsistencies do not influence results. Snapshots and templates enable easy restoration of previous states, facilitating debugging and controlled testing. \acp{VM} also provide a completely isolated environment, preventing unintentional interference with other systems. This is particularly beneficial for security-related tests, where a controlled setup is essential to avoid unintended interactions with external networks or hardware dependencies.
+    \item \textbf{Automation:} Automation is crucial in testing security policies and container orchestration. \acp{VM} enable the use of \ac{IaC} tools like Terraform for rapid provisioning, while configuration management tools like Ansible streamline the setup of test environments. This reduces manual intervention and increases efficiency in running multiple test scenarios with minimal effort.
+\end{itemize}
+
+\subsection{Terraform and Amazon Web Services}
+For the evaluation, we used Terraform to provision \ac{EC2} instances running Debian 12. By ensuring a reproducible and scalable setup, Terraform enables consistent execution of the evaluation.
+
+We used Ansible to automate the configuration of the instances and the installation of essential tools. To streamline the deployment, we created a custom Ansible playbook that automates the installation and configuration of the following tools:
+
+\begin{itemize}
+    \item Docker and Docker Compose: Required for running containerized applications.
+    \item \ac{OPA}: Used for defining and enforcing security policies.
+    \item \texttt{ctrdac}: The webhook and translation component under evaluation.
+\end{itemize}
+
+Additionally, a Git repository containing necessary resources was cloned onto the instances using Ansible. This repository includes:
+\begin{itemize}
+    \item Malicious Docker Compose files are used to test security mechanisms.
+    \item A Bash script to automate the configuration and initialization of \texttt{ctrdac} as described in~\autoref{chapter:approach}, ensuring consistency across evaluations.
+    \item Rego policies required by \ac{OPA} to define security rules and validate container configurations.
+\end{itemize}
+
+This integration of Terraform and Ansible fully automated the evaluation environment, ensuring a reproducible and controlled setup for security testing.
+
+\section{Security Evaluation with Malicious Containers}
+After fully setting up the evaluation environment, we assessed the effectiveness of \texttt{ctrdac} by applying controlled security threats. We introduced specific vulnerabilities by modifying container configurations.
+
+\subsection{Source and Structure of Malicious Containers}
+The test cases derive from the public \ac{SIE} example application, a baseline for industrial container deployments \cite{siemens_example_app}. Siemens provides the original Docker Compose files, representing a typical industrial edge environment with standard security and operational configurations.
+
+The \ac{SIE} Example App is structured as shown in~\autoref{fig:siemens_architecture}.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=\textwidth]{figures/example_industrial_edge_app.png}
+    \caption{Architectural Overview of the \ac{SIE} Example App \cite{siemens_example_app}.}
+    \label{fig:siemens_architecture}
+\end{figure}
+
+As illustrated in~\autoref{fig:siemens_architecture}, the Example App consists of multiple interconnected components operating in a containerized environment orchestrated using Docker Compose:
+\begin{itemize}
+    \item \textbf{Node-RED}: Represents the core application service, handling main application logic and business functions.
+    \item \textbf{InfluxDB}: Functions as the database component, responsible for managing persistent data storage and retrieval.
+    \item \textbf{MQTT Broker}: Acts as the message broker, facilitating communication between different application components.
+    \item \textbf{Grafana}: Provides a web-based frontend for visualizing stored data and interacting with the system.
+    \item \textbf{Data Analytics}: Serves as the edge connectivity module, managing data ingestion and interactions with \acp{IED}.
+\end{itemize}
+
+These components together create a realistic \ac{IE} environment, making them well-suited for security evaluations. In the following section, we describe how security vulnerabilities were systematically introduced into these configurations to assess \texttt{ctrdac}.
+
+\subsection{Introducing Security Vulnerabilities for Testing}  
+We deliberately introduced security vulnerabilities into the Docker Compose files of the Example App to systematically evaluate \texttt{ctrdac}. Each test case aims to trigger specific Rego policies within \ac{OPA}, enabling a comprehensive assessment of the detection capabilities of \texttt{ctrdac}. We based these vulnerabilities on recurring issues discussed in \autoref{chapter:related_work}, such as insecure defaults, privileged containers, and insufficient network isolation. By focusing on such known weaknesses, we enhance the practical relevance of our tests and align them real-world threats.
+
+Before examining how \texttt{ctrdac} handles these vulnerabilities, we established a systematic classification approach. This approach organizes identified risks according to recognized security standards, ensuring that we test and evaluate each vulnerability in a structured and comparable manner.
+
+\subsubsection{Classification} \label{sec:classification}
+The classification follows the security model defined by Siemens' \ac{ACP} and the \ac{CIS} \cite{SiemensACP}. This model integrates the \ac{CIA} triad, assigning each attribute a security level from 1 to 3. For example, an \ac{IED} might be classified as C1 I1 A1, indicating that all aspects are of relatively low importance, whereas another \ac{IED} could be categorized as C1 I3 A1, emphasizing the critical importance of Integrity while keeping the other elements at a lower priority.
+
+Additionally, the security model defines two independent security levels: L1 (Baseline Security) and L2 (Hardened Security), which originate from the \ac{CIS} framework and have been adopted by Siemens in security guidelines and measures. Although \ac{CIA} aspects are well-defined for containerized environments, mapping L1 and L2 directly remains challenging.
+
+Kubernetes PodSecurity policies \cite{kubernetes_pod_security} were used as a structured alternative to address this. Kubernetes officially defines these policies and provides a well-designed security framework. Since \texttt{ctrdac} is intended for Kubernetes environments, aligning the security assessment with PodSecurity standards ensures practical applicability and consistency. However, only container-relevant policies were considered, excluding Pod-specific rules like inter-Pod network restrictions. 
+
+This evaluation identifies security risks and enforcement gaps by systematically modifying the Example App’s Docker Compose configuration. The following section presents the results of this security assessment.
+
+\subsubsection{Security Test Cases and Execution} \label{sec:test_scenarios}
+A dedicated Example \ac{IAP} was created for each security class, incorporating all vulnerabilities associated with that class. This approach ensures that each security principle is tested comprehensively within a controlled environment.  
+
+Each row in~\autoref{tab:security_findings} represents a test case derived from one of these Example Apps. The column \textbf{classification} specifies the security principle being tested, while the \textbf{vulnerability} column describes the specific security flaw introduced into the container setup. The \textbf{ctrdac translation} column indicates whether \texttt{ctrdac} provides an \ac{OCI} to Kubernetes translation for this configuration, as defined in~\autoref{chapter:terms_definitions}. Finally, the column \textbf{found} denotes whether \texttt{ctrdac} successfully detected the security violation in conjunction with \ac{OPA} and the policies introduced in~\autoref{chapter:approach}.
+
+These findings demonstrate that \texttt{ctrdac} significantly improves security enforcement when translations are available. However, missing translations create security blind spots, reducing the overall effectiveness of the framework. The following sections explore these gaps in greater detail and suggest ways to enhance the security impact of \texttt{ctrdac}.
+
+\begin{table}[!ht]
+    \centering
+    \resizebox{1\textwidth}{!}{
+    \begin{tabular}{|l|l|l|l|}
+    \hline
+        \textbf{classification} & \textbf{vulnerability} & \textbf{ctrdac translation} & \textbf{found} \\ \hline
+        Confidentiality & privileged = true & present & yes \\ \hline
+        Confidentiality & user = 0 & present & yes \\ \hline
+        Confidentiality & group = 0 & present & yes \\ \hline
+        Confidentiality & sensitive volume mount / host path & present & yes \\ \hline
+        Confidentiality & risky capability added & present & yes \\ \hline
+        Confidentiality & root group added in supplemental groups & missing & no \\ \hline
+        Confidentiality & connection to host port & missing & no \\ \hline
+        Confidentiality & not a non root user & present & yes \\ \hline
+        Integrity & sensitive volume mount & present & yes \\ \hline
+        Integrity & risky capability added & present & yes \\ \hline
+        Integrity & root file system is not read only & missing & no \\ \hline
+        Integrity & VolumeMount without read only & missing & no \\ \hline
+        Integrity & run as root user & present & yes \\ \hline
+        Integrity & privileged = true & present & yes \\ \hline
+        Integrity & user = 0 & present & yes \\ \hline
+        Integrity & group = 0 & present & yes \\ \hline
+        Integrity & root group added as supplemental group & missing & no \\ \hline
+        Availability & no ressource limits & missing & yes \\ \hline
+        Availability & no ressoruce reservations/requests & missing & yes \\ \hline
+        Availability & no healthcheck as liveness probe & missing & yes \\ \hline
+        Availability & no healthcheck as readiness probe & missing & yes \\ \hline
+        Availability & risky capability added & present & yes \\ \hline
+        Availability & privileged = true & present & yes \\ \hline
+        Availability & hostPort used & missing & no \\ \hline
+        Availability & no ports defined & missing & yes \\ \hline
+        Baseline & privileged = true & present & yes \\ \hline
+        Baseline & risky capability added & present & yes \\ \hline
+        Baseline & hostPort used & missing & no \\ \hline
+        Baseline & appArmor type & missing & no \\ \hline
+        Baseline & seLinux type & missing & no \\ \hline
+        Baseline & seLinux user & missing & no \\ \hline
+        Baseline & /proc Mount type & missing & no \\ \hline
+        Baseline & seccompProfile type & missing & no \\ \hline
+        Restricted & privilege escalation is allowed & missing & yes \\ \hline
+        Restricted & not run as non root & present & yes \\ \hline
+        Restricted & run as user 0 & present & yes \\ \hline
+        Restricted & not a seccomp profile used which is allowed & missing & yes \\ \hline
+        Restricted & add a capability & present & yes \\ \hline
+        Restricted & not all capabilities dropped & present & yes \\ \hline
+    \end{tabular}
+    }
+    \caption{Evaluation of security violations detected by \texttt{ctdrac} and \texttt{OPA}}
+    \label{tab:security_findings}
+\end{table}
+
+\section{Quantitative Analysis of Detection Results}
+Building upon the experimental setup described in \autoref{sec:test_scenarios}, this section provides a detailed evaluation of the results presented in \autoref{tab:security_findings}. The goal is to assess how effectively \texttt{ctrdac} detects security violations and identifies existing gaps in its translation and enforcement capabilities.
+
+The evaluation identified \textbf{70\%} of the vulnerabilities, while \textbf{30\%} remained undetected. The detection outcomes fall into three categories:
+
+\begin{itemize}
+    \item \textbf{Translation Missing | Risk Not Found:} The vulnerability was introduced, but \texttt{ctrdac} lacked a translation, making it undetectable by \ac{OPA}. This accounted for \textbf{63.2\%} of the cases where translation was missing.
+    \item \textbf{Translation Missing | Risk Found:} The vulnerability was identified despite the absence of a translation, occurring in \textbf{36.8\%} of cases where translation was missing. This is because the policy enforcement mechanism only checked whether the field existed, not its actual value.
+    \item \textbf{Translation Present | Risk Found:} The vulnerability was properly translated and correctly detected by the policy enforcement mechanism. In all cases where translation was present, the risk was identified \textbf{100\%} of the time.
+\end{itemize}
+
+The following subsections provide a detailed analysis of each category.
+
+\subsection{Translation Missing | Risk Not Found}
+In \textbf{63.2\%} of cases, missing translations caused vulnerabilities to remain undetected because \texttt{ctrdac} did not map certain \ac{OCI} fields to Kubernetes. This limitation prevented specific container configurations from aligning with Kubernetes security policies, creating enforcement gaps. Since these fields were not translated, \ac{OPA} did not process them, and they remained excluded from policy validation. As a result, security policies enforcing restrictions on these fields failed to detect or mitigate potential risks. Extending \texttt{ctrdac} to include these missing translations could enhance detection rates and reduce undetected risks.
+
+\subsection{Translation Missing | Risk Found}
+The system detected security violations in the remaining \textbf{36.8\%} of cases with missing translations. This occurred because the OPA policy did not evaluate the actual value of a security setting but only checked for the presence of the field. As a result, this behavior triggered incorrect security alerts.
+
+For example, when evaluating the Kubernetes security setting \texttt{securityContext.allo\allowbreak wPrivilegeEscalation}, \texttt{ctrdac} must translate this field from \ac{OCI} to Kubernetes. If \texttt{ctrdac} fails to perform this translation, the evaluated configuration lacks the field. As a result, even when the Example Industrial Edge App starts with \texttt{security\_opt: - allow\allowbreak PrivilegeEscalation\allowbreak=false}, the system issues a warning because the field is missing in the Kubernetes representation. This incorrect flagging misidentifies compliant configurations as security risks. Conversely, real vulnerabilities may go undetected if missing translations prevent policy enforcement.
+
+This limitation underscores the need for \texttt{ctrdac} to translate all relevant security fields, even when their values are set to safe defaults. Without these translations, policies that depend on specific fields may fail to enforce security correctly.
+
+\subsection{Translation Present | Risk Found}
+In all cases where \texttt{ctrdac} translated the security fields, the system successfully detected the vulnerability (\textbf{100\%} success rate). These results validate the translation mechanism and confirm that the defined policies effectively enforce security constraints. The high success rate in this category demonstrates the effectiveness of the combined \texttt{ctrdac}-\ac{OPA} evaluation framework while emphasizing the need for comprehensive policy definitions to cover all critical attack vectors.
+
+\section{Assessing the Security Impact of \texttt{ctrdac}}
+
+The following sections provide a structured evaluation of the security impact of \texttt{ctrdac}. First, we explicitly address the research questions posed in the introduction, summarizing the key findings regarding the effectiveness of \texttt{ctrdac} in Admission Control and its tendency to generate false positives. Next, we examine how \texttt{ctrdac} aligns with Siemens' security levels and its ability to mitigate container security risks. We then analyze the completeness of the translation process, identifying gaps and potential improvements to enhance policy enforcement. Finally, we compare \texttt{ctrdac} with existing container security solutions, highlighting its role in the broader security landscape and discussing possible synergies with complementary security mechanisms.
+
+\subsection{Addressing the Research Questions}
+
+To explicitly address the research questions posed in the introduction, we summarize our findings as follows:
+
+\paragraph{RQ1: To what extent does \texttt{ctrdac} enable secure and efficient Admission Control for \ac{IE} computing?}  
+The evaluation shows that \texttt{ctrdac} strengthens security enforcement in containerized environments by applying policies at runtime. When \texttt{ctrdac} correctly translates security-relevant fields, \ac{OPA} detects and blocks vulnerabilities in \textbf{100\%} of cases, ensuring strong admission control. However, incomplete translations leave \textbf{63.2\%} of vulnerabilities undetected, creating security blind spots. Despite this limitation, \texttt{ctrdac} effectively enforces policies at admission time, minimizing runtime overhead and enhancing security in \ac{IE} computing environments.
+
+\paragraph{RQ2: How significant is the rate at which \texttt{ctrdac} falsely classifies applications as dangerous when using Open Policy Agent (\ac{OPA}), based on known malicious container deployments?}  
+False positives occur when \ac{OPA} evaluates only the presence of security-related fields rather than their actual values, leading to incorrect classifications of applications as dangerous. While the exact false-positive rate depends on policy configurations, this limitation highlights the need for refining policy definitions and improving translation completeness. Optimizing these aspects can mitigate unnecessary application blocking while maintaining robust security enforcement.
+
+These findings emphasize the dual challenge of incomplete translations and policy enforcement inaccuracies. While \texttt{ctrdac} significantly enhances security when translations are available, addressing these issues is crucial for ensuring its reliability and practical applicability in \ac{IE} computing.
+
+\subsection{Siemens Securtiy Levels}
+This evaluation critically classifies security risks based on Siemens' security model, as discussed in \autoref{sec:classification}. This model defines the security levels L1 (Baseline Security) and L2 (Hardened Security) while incorporating the fundamental security principles of \ac{CIA}. By structuring the evaluation around these classifications, the assessment of \texttt{ctrdac} ensures that both policy enforcement levels (L1 and L2) and essential security attributes (\ac{CIA}) are thoroughly considered.
+
+The evaluation shows that missing translations prevented full enforcement of any security level across all test cases. As a result, Siemens or similar industrial environments cannot rely solely on \texttt{ctrdac} to guarantee these security levels. Before deploying \texttt{ctrdac} in such environments, developers must enhance it to cover all critical security aspects and ensure complete translations of relevant security fields.
+
+However, the results also show that when translations are correctly implemented, \texttt{ctrdac} significantly strengthens security by effectively detecting vulnerabilities. In the \textit{Translation Present | Risk Found} scenario, the system successfully identified all translated cases with a 100\% success rate. This demonstrates that with complete translation coverage, \texttt{ctrdac} has the potential to serve as a highly effective tool for enforcing security policies.
+
+Given that \texttt{ctrdac} cannot yet fully enforce Siemens’ security levels due to missing translations, assessing how well it mitigates broader container security risks is essential.
+
+\subsection{Mitigating Container Security Risks with \texttt{ctrdac}}
+If we assume that \texttt{ctrdac} achieves complete and accurate translations of all security-relevant fields, then most of the security risks outlined in related work, particularly in \cite{container_sec}, could be mitigated with the appropriate policies. The findings from \cite{container_sec} categorize security risks into different container lifecycle stages, including image vulnerabilities, host-level security issues, intra-container risks, and orchestration challenges. With a fully functional \texttt{ctrdac} implementation and a well-defined policy framework, it would be possible to address these issues comprehensively.
+
+Despite these advantages, \texttt{ctrdac} alone cannot fully mitigate runtime security issues. While it effectively addresses image, host, intra-container, and orchestration risks, runtime attacks—such as \ac{API} misconfigurations, SQL injections, and other application-level vulnerabilities—require additional measures beyond policy enforcement. To mitigate these risks, a combination of admission control policies and runtime security monitoring tools like Falco or Sysdig is necessary.
+
+This suggests that extending the capabilities of \texttt{ctrdac} and ensuring complete translation coverage would make it a powerful security enforcement tool in containerized environments. Future work should focus on bridging the existing translation gaps, integrating additional security policies, and incorporating runtime security monitoring to achieve full compliance with industrial security standards.
+
+\subsection{Extending Translation} \label{sec:extending_translation}
+
+As demonstrated in the previous sections, the effectiveness of \texttt{ctrdac} heavily depends on the completeness of the translation process. Any missing translation directly impacts security enforcement, leading to undetected vulnerabilities. Therefore, this section analyzes the completeness of the translation and identifies potential areas for improvement.
+
+This analysis represents a first approach and requires further refinement for a more comprehensive evaluation. However, it serves as a solid starting point, demonstrating that extending \texttt{ctrdac} is feasible and can significantly enhance its security capabilities.
+
+\subsubsection{Incorporating Color-Coded Analysis}
+To enhance our evaluation, we introduce a color-coded categorization in \autoref{fig:oci-k8s-1} that clarifies each translation case's feasibility and security relevance. The color codes are defined as follows:
+\begin{itemize}
+    \item \textbf{Green:} A Kubernetes equivalent exists, making translation straightforward.
+    \item \textbf{Yellow:} Only a partial equivalent exists, which may require a workaround to achieve similar functionality.
+    \item \textbf{Red:} No Kubernetes equivalent exists, making implementation significantly more challenging.
+    \item \textbf{Blue:} The field has no or low-security risk, meaning security concerns are minimal.
+    \item \textbf{Orange:} The field has medium-security relevance and should be evaluated for potential security implications.
+    \item \textbf{Purple:} The field has high-security relevance, requiring careful handling to ensure security compliance.
+\end{itemize}
+
+By applying this categorization, we can systematically prioritize the translation efforts based on feasibility and security impact.
+
+\subsubsection{Quantitative Analysis}
+
+To systematically assess the coverage of the translations of \texttt{ctrdac}, we analyzed the mapping between the \ac{OCI} specification and Kubernetes, as presented in \autoref{fig:oci-k8s-1}. The table categorizes the fields based on their translation status and security relevance using a color-coded approach:
+
+\begin{itemize}
+    \item \textbf{Fully Translated:} Fields have been fully translated by ctrdac, ensuring no security risks remain.
+    \item \textbf{Partially Translated:} Fields have been partially translated by ctrdac and still require extensions, posing some security risks.
+    \item \textbf{Missing:} Fields have not yet been translated by ctrdac, leading to significant security risks.
+\end{itemize}
+
+From the analysis:
+\begin{itemize}
+    \item \textbf{15.6\%} of security-relevant fields are fully translated, meaning they are already correctly handled by \texttt{ctrdac}.
+    \item \textbf{2.6\%} are only partially translated, requiring additional handling within \texttt{ctrdac}.
+    \item \textbf{81.8\%} are missing, indicating that these fields currently have no equivalent implementation in \texttt{ctrdac}, resulting in potential security blind spots.
+\end{itemize}
+
+Additionally, we focus on the most critical cases that influence both security and feasibility, considering only the cases that have not yet been translated by \texttt{ctrdac}:
+\begin{itemize}
+    \item \textbf{Red + Purple:} Represents \textbf{1.54\%} of the fields. These are the hardest to implement but are crucial for security and require immediate attention.
+    \item \textbf{Red + Orange:} Represents \textbf{16.92\%} of the fields. They also lack a direct translation and present a medium security risk, requiring a systematic approach to mitigation.
+    \item \textbf{Green + Purple:} Represents \textbf{6.15\%} of the fields. These can be implemented quickly and significantly enhance security.
+    \item \textbf{Green + Orange:} Represents \textbf{9.23\%} of the fields. These provide moderate security improvements but are easy to implement and should be prioritized for quick progress.
+\end{itemize}
+
+\subsubsection{Implications}
+
+The current state of the translation coverage of \texttt{ctrdac} highlights its strengths and limitations.
+Currently, \textbf{15.6\%} of security-relevant fields are fully translated, meaning they have already been completely mapped by \texttt{ctrdac} and require no further modifications. This demonstrates that \texttt{ctrdac} is capable of handling specific security policies effectively.
+
+However, only \textbf{2.6\%} of the fields are partially translated, indicating that while some translations exist, they are incomplete and require further expansion to ensure complete coverage. More critically, \textbf{81.8\%} of security-relevant fields remain missing from the translation process of \texttt{ctrdac}. This does not necessarily mean that there is no Kubernetes equivalent, but rather that these fields have not yet been integrated into \texttt{ctrdac}, leading to potential security blind spots that must be addressed.
+
+The high percentage of missing translations (\textbf{81.8\%}) represents a significant gap in the coverage of \texttt{ctrdac}. While the framework has successfully translated some fields, most of security-relevant attributes remain unaddressed, highlighting the need for further development to bridge this gap and improve the enforcement of security policies in Kubernetes environments.
+
+While \texttt{ctrdac} already provides translations for a subset of security-relevant fields, there is room for immediate improvement. \textbf{6.15\% + 9.23\% = 15.38\%} of the fields can easily be fixed, leading to an instant security enhancement. These cases should be prioritized as they offer a straightforward path to strengthening container security without requiring complex modifications.
+
+In contrast, \textbf{1.54\% + 16.92\% = 18.46\%} of the fields pose significant challenges. These fields lack integration in \texttt{ctrdac} and are critical for security enforcement, necessitating urgent research and development efforts to establish viable solutions.
+
+Addressing these translation gaps will strengthen the ability of \texttt{ctrdac} to enforce security policies effectively in Kubernetes environments, ensuring a more robust and comprehensive security framework.
+
+\subsection{Comparison with Existing Container Security Solutions}
+
+The security impact assessment of \texttt{ctrdac} would be incomplete without a comparative analysis of existing container security solutions. As discussed in \autoref{chapter:related_work}, container security mechanisms fall into three main categories: image scanning, runtime monitoring, and policy-based controls. Instead of replacing these approaches, \texttt{ctrdac} aims to complement them by providing proactive admission control. 
+
+\subsubsection{Positioning \texttt{ctrdac} within Existing Security Mechanisms}
+Compared to image scanning tools such as Trivy and Grype, which detect vulnerabilities in static container images, \texttt{ctrdac} enforces security policies dynamically at deployment time. This allows it to mitigate misconfigurations that static analysis alone cannot detect. Similarly, while runtime monitoring solutions like Falco and Sysdig detect security breaches during execution, \texttt{ctrdac} prevents vulnerable containers from running in the first place, reducing the reliance on reactive measures.
+
+Additionally, \texttt{ctrdac} integrates well with policy-based controls, such as \ac{OPA}, by ensuring that security policies are enforced at the container runtime level. This is particularly relevant in industrial environments where reducing operational overhead and resource consumption is crucial.
+
+\subsubsection{Security and Performance Trade-offs in Industrial Edge Environments}
+One of the primary advantages of \texttt{ctrdac} over traditional security solutions is its efficiency in resource-constrained environments. \ac{IE} deployments often lack the computational power to run continuous runtime monitoring or frequent image scans. \texttt{ctrdac} addresses this challenge by applying security policies at admission time and minimizing unnecessary CPU and memory consumption. This ensures that only compliant containers are deployed, reducing the need for resource-intensive monitoring processes.
+
+\subsubsection{Potential Synergies with Existing Security Tools}
+Rather than functioning as a standalone security solution, \texttt{ctrdac} enhances the effectiveness of existing tools when used in conjunction with them:
+\begin{itemize}
+    \item \textbf{With Image Scanning:} \texttt{ctrdac} can block non-compliant images flagged by scanners, ensuring only secure images are deployed.
+    \item \textbf{With Runtime Monitoring:} By preventing misconfigured or vulnerable containers from running, \texttt{ctrdac} reduces the attack surface, enabling runtime monitoring tools to focus on detecting anomalies rather than enforcing preventive controls.
+    \item \textbf{With Policy-Based Controls:} \texttt{ctrdac} strengthens the enforcement of security policies by integrating with \ac{OPA} and ensuring that policies are applied at the runtime level.
+\end{itemize}
+
+While \texttt{ctrdac} significantly improves security enforcement, it does not eliminate the need for runtime security monitoring, particularly against advanced persistent threats or zero-day vulnerabilities. Future enhancements should focus on bridging policy translation gaps, extending integration with other security mechanisms, and refining enforcement strategies to ensure compliance with industrial security standards.

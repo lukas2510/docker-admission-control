@@ -1,0 +1,34 @@
+\chapter{Related Work}\label{chapter:related_work}
+
+\section{Security Risks in Docker \& Containerized Environments}
+Container technologies such as Docker have gained significant traction for their lightweight virtualization and ease of deployment. However, multiple studies emphasize that this popularity also introduces security challenges throughout the container life cycle \cite{container_sec}. Common threats include \textit{container escape} (where an attacker compromises isolation boundaries to access the host), \textit{insecure defaults} in container configurations, \textit{privileged containers} with unnecessarily high permissions, and \textit{image vulnerabilities} when base images contain outdated or unpatched software \cite{Boles2024, MerkelDocker}. Moreover, \textit{insufficient network isolation} can lead to data leakage and unauthorized lateral movement between containers \cite{ShamimSecDev2020}.
+
+Systematic reviews reveal that misconfiguration significantly contributes to these issues \cite{container_sec}. For instance, images pulled from untrusted repositories may lack essential security patches or carry dormant malicious code. Configuration oversights (e.g., granting root privileges by default) can further expand the attack surface. Meanwhile, shared kernel architectures continue raising concerns about kernel-level exploits that may compromise the container and the underlying host.
+
+\section{Existing Solutions for Container Security}
+A diverse set of solutions has emerged to address the risks mentioned above. On the one hand, native Linux security mechanisms like \textit{Seccomp}, \textit{AppArmor}, and \textit{SELinux} enforce mandatory access controls, restricting system calls and limiting the privileges of a container \cite{RahmanKubeMisconfig}. On the other hand, the container ecosystem offers a variety of specialized security tools:
+
+\begin{itemize}
+    \item \textbf{Image Scanning Tools (e.g., Trivy, Aqua Security, Grype):} These detect vulnerabilities in base images and layered dependencies by referencing known vulnerability databases. Integrating these scanners in \ac{CI} pipelines can reduce the likelihood of shipping exploitable images into production \cite{Boles2024}.
+    \item \textbf{Runtime Monitoring Solutions (e.g., Falco, Sysdig):} By analyzing system calls in real-time, these tools identify suspicious behavior, such as anomalous process execution or file access patterns, enabling quick detection and response to container breaches \cite{Falco}.
+    \item \textbf{Policy-Based Controls (e.g., PodSecurityPolicy, NetworkPolicies):} Most orchestration platforms (e.g., Kubernetes) support resource isolation via pod-level security policies and role-based access control, limiting the blast radius of compromised containers \cite{ShamimSecDev2020}.
+\end{itemize}
+
+Although these tools and measures significantly enhance container security, gaps remain. Existing scanning tools rely heavily on signature-based databases, leaving zero-day exploits undetected. Likewise, operational complexity grows when scaling security policies across distributed container clusters. Consequently, an ongoing effort exists to complement these existing mechanisms with \textit{policy enforcement engines} that unify and automate security governance.
+
+\section{Policy Enforcement Mechanisms}
+Policy enforcement engines have garnered attention for providing a unified method to define, manage, and enforce security rules across all stages of the container life cycle. Among these solutions, the \ac{OPA} stands out for its flexibility and declarative policy language, Rego \cite{rego_docs}. \ac{OPA} allows fine-grained control over container deployments by evaluating specified policies at build, admission, and run times \cite{opa_docs}. For instance, users can enforce mandatory scanning of container images, restrict privileged ports, or disallow containers running as root before any container gets scheduled.
+
+Other policy-based approaches focus on specific concerns: for example, Kyverno and Gatekeeper integrate directly with Kubernetes admission controllers for dynamic checks on pod specifications, while in-house or proprietary frameworks often embed organization-specific compliance checks. Compared to these alternatives, the significant advantages of \ac{OPA} include:
+\begin{itemize}
+    \item \textbf{Declarative Policy Language}: The high expressiveness of Rego allows for the easy creation of custom rules tailored to varied operational needs.
+    \item \textbf{Separation of Concerns}: \ac{OPA} decouples policy logic from underlying services, making policies centrally maintainable and independent of container orchestration internals.
+    \item \textbf{Extensibility}: \ac{OPA} can integrate with diverse platforms (Kubernetes, Docker) and data sources to enforce advanced contextual checks (e.g., verifying image provenance or scanning third-party code dependencies).
+\end{itemize}
+
+\section{Relevance to This Work}
+Much existing work on container security underscores the same pattern of vulnerabilities—mostly tied to misconfigurations, usage of vulnerable images, and overprivileged containers \cite{ShamimSecDev2020, container_sec}. This thesis builds upon these findings by investigating whether container security risks can be effectively mitigated through our approach.
+
+The related work selected for this thesis focuses on three key aspects: identifying common container security risks, existing solutions for enforcing security policies, and approaches to runtime security monitoring. By examining prior research, we establish a foundation for evaluating how well \texttt{ctrdac} addresses these known security challenges.
+
+In \autoref{chapter:evaluation}, we assess the effectiveness of our method in mitigating these risks, compare its capabilities with existing solutions, and explore how the integration of \ac{OPA} and Rego contributes to improving security enforcement. The related work discussed in this chapter provides the necessary context for understanding these evaluations and highlights gaps in current approaches that \texttt{ctrdac} aims to address.

@@ -1,0 +1,10 @@
+\chapter{\abstractname}
+\ac{IE} computing facilitates real-time data processing by enabling low-latency, high-efficiency computations at the edge. However, the lack of robust runtime security mechanisms poses significant risks, as unauthorized or misconfigured containers can compromise industrial systems.
+
+This work evaluates the feasibility of using \texttt{ctrdac}, a lightweight proxy, to enforce security policies during container execution. The study examines whether \texttt{ctrdac} can intercept container creation requests and validate them against policies defined using the \ac{OPA}.
+
+We implemented a controlled experimental setup, leveraging Terraform as an \ac{IaC} tool and using Ansible for automated deployment. Security policies focused on enforcing runtime constraints and mitigating container misconfigurations.
+
+Results indicate that \texttt{ctrdac} effectively detects and blocks 100\% of security violations when translations between \ac{OCI} specifications and Kubernetes \texttt{AdmissionReview} objects are available. However, 63.2\% of violations remain undetected when translations are missing, underscoring the need for improved translation capabilities.
+
+This study concludes that \texttt{ctrdac} enhances runtime security enforcement in \ac{IE} environments but requires further improvements to achieve comprehensive security compliance. Future efforts should focus on extending translation mechanisms, refining policy enforcement, and integrating runtime monitoring tools to mitigate evolving security threats.

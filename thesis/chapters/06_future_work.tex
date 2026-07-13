@@ -1,0 +1,68 @@
+% !TeX root = ../main.tex
+% Add the above to each chapter to make compiling the PDF easier in some editors.
+
+\chapter{Future Work}\label{chapter:future}
+This chapter outlines possible future improvements and research directions based on the findings and limitations identified in this work. The following aspects should be considered for further development.
+
+\section{Extending Translation Mechanisms}
+
+The analysis in \autoref{sec:extending_translation} has revealed that \texttt{ctrdac} currently translates only \textbf{15.6\%} of security-relevant fields fully, with \textbf{2.6\%} being partially translated and a concerning \textbf{81.8\%} remaining unaddressed. This highlights substantial gaps in translation coverage, which pose potential security risks. Addressing these issues is essential for improving security enforcement and policy compliance.
+
+A key finding from our analysis is that \textbf{6.15\% + 9.23\% = 15.38\%} of the fields can be implemented with relatively low effort, leading to immediate security improvements. These cases should be prioritized as they efficiently enhance container security without requiring extensive modifications. Conversely, \textbf{1.54\% + 16.92\% = 18.46\%} of fields are significantly harder to integrate but are crucial for strengthening security enforcement. These require urgent research and development efforts to establish viable translation mechanisms.
+
+As documented in \autoref{fig:oci-k8s-1}, the existing mapping between \ac{OCI} attributes and Kubernetes policies is a crucial foundation for extending the translation process. This table provides a structured approach to identifying missing translations and prioritizing their implementation based on feasibility and security relevance.
+
+Two issues have already been created by us to engage with the project, demonstrating that the project is actively maintained and that changes are possible:
+\begin{itemize}
+    \item The first issue we created inquired about the status of the project and its future development plans. The response clarified that while \texttt{ctrdac} is maintained, new features are unlikely to be developed unless contributed by the community \cite{ctrdac_issue_overview}.
+    \item The second issue we reported identified a bug identified a bug preventing locally built Docker images from running when using \texttt{ctrdac}. This issue was promptly addressed and fixed, confirming that the project is actively maintained \cite{ctrdac_issue_bug}.
+\end{itemize}
+
+To systematically address these challenges, we propose the following steps:
+\begin{itemize}
+    \item \textbf{Focusing on High-Priority Translations:} Utilizing the color-coded classification, we recommend prioritizing \textbf{Red + Purple} cases first, followed by \textbf{Red + Orange}, as they represent the most pressing security risks.
+    \item \textbf{Expanding Coverage for Easier Fixes:} The \textbf{Green + Purple} and \textbf{Green + Orange} cases should be implemented early, as they provide a direct security benefit with minimal effort.
+    \item \textbf{Collaborating with the Open-Source Community:} Since \texttt{ctrdac} is an open-source project, direct contributions such as pull requests and issue tracking will be essential to expanding translation mechanisms.
+    \item \textbf{Aligning with Kubernetes Security Standards:} Ensuring that newly introduced translations adhere to Kubernetes security policies and best practices to maintain robust policy enforcement.
+\end{itemize}
+
+By addressing these gaps strategically, \texttt{ctrdac} can evolve into a more comprehensive and reliable security enforcement tool, significantly improving the translation and enforcement of security policies within Kubernetes environments.
+
+\section{Integration into Existing Infrastructure}
+
+For the developed approach to be practically useful, it must be tested in an actual \ac{SIE} infrastructure. A key step is deploying \texttt{ctrdac} in an actual industrial environment and evaluating its performance under realistic conditions. Successful integration will provide valuable insights into its feasibility and potential challenges.
+
+Once testing is completed, a long-term integration strategy must be developed. The following aspects should be considered:
+\begin{itemize}
+    \item Should \texttt{ctrdac} be available as an application in the Siemens Industrial Edge Hub for easy deployment?
+    \item Should it be pre-installed on all \acp{IED} to ensure a baseline security standard?
+    \item How can security policies be dynamically updated across multiple devices to keep up with evolving threats?
+    \item What trade-offs exist between centralized and decentralized policy enforcement in an industrial environment?
+\end{itemize}
+
+A thorough evaluation of these factors will be essential to determine the best approach for long-term adoption and scalability.
+\section{Defining New Rules for Open Container Initiative Specification}
+
+Beyond improving translations, additional security policies need to be written to support new translation mechanisms. Ensuring a robust mapping between \ac{OCI} and Kubernetes specifications requires defining policies that enforce stricter security measures and align with best practices.
+
+Moreover, further improvements can be made by extending the policy framework to incorporate security constraints beyond the current scope. One critical aspect to consider is monitoring and validating container images. The following improvements should be considered:
+\begin{itemize}
+    \item Additional checks should be implemented to verify whether an image is allowed to run based on predefined security criteria.
+    \item Enhancing security policies to consider metadata attributes such as image signatures and provenance.
+    \item Integrating external vulnerability scanners to evaluate the security posture of container images before deployment.
+    \item Creating a whitelist of trusted images ensures only verified containers are executed within secured environments.
+    \item Investigating the possibility of dynamically adjusting security policies based on emerging threat intelligence.
+    \item Exploring additional capabilities of \ac{OPA} to enforce fine-grained security rules and strengthen policy validation.
+\end{itemize}
+
+Leveraging \ac{OPA} more extensively could provide greater flexibility in defining security policies, allowing dynamic adaptation to new vulnerabilities and evolving security threats.
+
+\section{Summary and Next Steps}
+
+The most crucial next step is to complete the translation mechanisms to ensure full coverage of security-relevant attributes. This will serve as the foundation for achieving reliable policy enforcement and minimizing security risks. 
+
+Once the translation mechanisms are refined, \texttt{ctrdac} must be tested in an actual \ac{SIE} infrastructure to evaluate its effectiveness and identify potential deployment challenges. Successfully integrating \texttt{ctrdac} will enable compliance with Siemens Security Levels, ensuring a higher security standard in industrial environments.
+
+Following successful deployment, the focus should shift to integrating \texttt{ctrdac} alongside an admission controller into the \ac{IE} infrastructure. This step will ensure seamless policy enforcement across multiple devices and environments.
+
+Finally, after establishing a stable and secure foundation, the next priority will be to extend the policy set to cover additional security aspects. This includes enhancing image validation, enforcing runtime security constraints, and leveraging \ac{OPA} to optimize policy management. These continuous improvements will help maintain a robust security framework for containerized applications in industrial settings.

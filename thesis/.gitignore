@@ -1,0 +1,28 @@
+# LaTeX build artifacts
+*.aux
+*.log
+*.out
+*.toc
+*.lof
+*.lot
+*.bbl
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.run.xml
+*.synctex.gz
+*.xdv
+*.idx
+*.ilg
+*.ind
+*.acn
+*.acr
+*.glg
+*.glo
+*.gls
+*.ist
+
+# Keep compiled PDFs in build/, ignore other latexmk output there
+build/*
+!build/*.pdf

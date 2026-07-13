@@ -1,0 +1,27 @@
+% !TeX root = ../main.tex
+% Add the above to each chapter to make compiling the PDF easier in some editors.
+
+\chapter{Introduction}\label{chapter:introduction}
+As Industrial Edge (\ac{IE}) computing revolutionizes real-time data processing and automation, security remains a critical challenge. Industrial environments increasingly rely on \acp{IED} to process and analyze data locally, reducing latency and dependency on cloud infrastructure.
+
+A fundamental dilemma arises in this context: \ac{IED}s are designed to run \ac{IE} applications, which consist of containerized workloads. These applications may originate from third-party developers, introducing the need for flexibility in deployment. However, deploying and managing these containers requires users to access container runtimes like \texttt{dockerd} or \texttt{containerd}. If not properly controlled, this access could enable malicious actions that compromise the integrity of the entire \ac{IED}.
+
+In cloud environments, Kubernetes addresses this dilemma through robust security policies that regulate and enforce container access and execution. However, industrial edge setups lack equivalent runtime security enforcement, leaving them vulnerable to misconfigurations and cyber threats. An practical approach must ensure secure container deployment without restricting the usability and flexibility required in \ac{IE} environments.
+
+The \ac{SIE} ecosystem provides a framework for managing and deploying containerized applications across industrial devices. The \ac{IEH} serves as a centralized repository, while the \ac{IEM} system oversees deployment, monitoring, and lifecycle management. Currently, no mechanism exists to enforce admission control at the container runtime level, so the \ac{IEM} handles admission control. However, this means that enforcement occurs before deployment rather than on the device itself, preventing the enforcement of device-specific security policies.
+As a result, insecure or unauthorized containers can only be blocked by the \ac{IEM}, but not on the \ac{IED} itself.
+
+Historically, resource constraints and the complexity of existing security solutions have made implementing admission control in \ac{IE} environments difficult. However, \texttt{ctrdac}, a lightweight proxy designed to enforce runtime security policies, introduces a new approach that makes securing containerized workloads feasible.
+
+In this work, we aim to verify the following hypothesis: \texttt{ctrdac} can serve as a reliable solution to improve the security of \ac{IED}s. To evaluate this hypothesis, we investigate the following research questions:
+\begin{itemize}
+    \item \textbf{To what extent does \texttt{ctrdac} enable secure and efficient Admission Control for \ac{IE} computing?}
+    \item \textbf{How significant is the rate at which \texttt{ctrdac} falsely classifies applications as dangerous when using Open Policy Agent (\ac{OPA}), based on known malicious container deployments?}
+
+\end{itemize}
+To answer these questions, we evaluate the effectiveness of \texttt{ctrdac} in enforcing security policies at runtime by analyzing its ability to detect and block security violations in an \ac{IE} environment. We test \texttt{ctrdac} with known malicious container deployments. Additionally, we measure how often \texttt{ctrdac} falsely classifies applications as dangerous to assess its practical impact on application deployment.
+
+To ensure reproducibility, we automate the provisioning of an \ac{IE} environment using Terraform and Ansible. We define and enforce security policies using \ac{OPA} and evaluate \texttt{ctrdac} by testing it against malicious container deployments while measuring its detection rates. Our findings provide insights into how effectively \texttt{ctrdac} enforces security policies, highlighting its strengths and limitations in detecting container security risks.
+
+The structure of this thesis is as follows: \autoref{chapter:terms_definitions} reviews existing container security mechanisms and their relevance to \ac{IE} environments. \autoref{chapter:related_work} presents an overview of prior research on container security, discussing existing solutions and their limitations. \autoref{chapter:approach} details the implementation of \texttt{ctrdac} and integration into the admission control workflow. \autoref{chapter:evaluation} presents an empirical analysis of the effectiveness of \texttt{ctrdac} in enforcing security policies. \autoref{chapter:future} discusses potential improvements and extensions to \texttt{ctrdac} for enhanced security enforcement. Finally, \autoref{chapter:conclusion} summarizes key findings and examines their broader implications.
+

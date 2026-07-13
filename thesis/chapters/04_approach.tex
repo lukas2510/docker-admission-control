@@ -1,0 +1,266 @@
+\chapter{Approach}\label{chapter:approach}
+This chapter outlines the methodology for securing containerized environments in Siemens \acp{IED}. First, the Baseline Architecture is described, highlighting the standard Docker-based setup and its security limitations. Then, the Enhanced Architecture introduces \texttt{ctrdac} as an intermediary to enforce security policies before container execution.
+
+Next, the Installation and Configuration of \texttt{ctrdac} is detailed, followed by an explanation of Admission Control with \ac{OPA}, which evaluates container requests against predefined policies. Finally, the Policy Implementation section presents the structure and enforcement of security rules to mitigate risks effectively.
+
+\section{Baseline Architecture}
+In the current Siemens \ac{IED} setup, the system follows a standard container deployment pipeline using Docker Compose and the Docker Daemon (\texttt{dockerd}), which directly communicates with \texttt{containerd} to manage container lifecycle events.
+This setup lacks built-in security controls, allowing unrestricted container execution, which poses potential security risks.
+
+~\autoref{fig:baseline_architecture} illustrates the interaction flow between different Docker components within a Debian 12 virtual machine. The architecture follows a layered approach, where \texttt{Docker Compose} is an abstraction layer for defining and managing multi-container applications. Upon executing \texttt{docker compose up}, the process follows these sequential steps:
+
+\begin{enumerate}
+    \item \textbf{Docker Compose triggers container creation:} The Compose CLI interprets the \texttt{docker-compose.yml} file and sends container creation requests to \texttt{dockerd}.
+    \item \textbf{dockerd orchestrates the request:} It processes the received instructions, manages image retrieval, and prepares the runtime environment.
+    \item \textbf{dockerd delegates to containerd:} Rather than directly creating containers, \texttt{dockerd} invokes \texttt{containerd} via the \texttt{CreateContainer} API.
+    \item \textbf{containerd manages container instantiation:} It handles namespace assignments, cgroup configurations, and other runtime parameters before finalizing the container execution.
+\end{enumerate}
+
+This architecture provides a structured separation of concerns, where each component has a defined role in container lifecycle management. Further technical details regarding these components have already been outlined in~\autoref{chapter:terms_definitions}.  
+
+While this baseline setup ensures efficient container orchestration, it lacks built-in security enforcement. Potential risks, such as privilege escalation and unauthorized workload execution, will be further analyzed in the evaluation chapter.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=\textwidth]{figures/Infrastructure_without_ctrdac.pdf}
+    \caption{System architecture without \texttt{ctrdac}, where containers are executed without security validation.}
+    \label{fig:baseline_architecture}
+\end{figure}
+
+\section{Enhanced Architecture}
+~\autoref{fig:enhanced_architecture} illustrates the improved container execution flow, integrating \texttt{ctrdac} as an intermediary between \texttt{dockerd} and \texttt{containerd}. Unlike the baseline architecture, all container creation requests are now validated before execution, introducing an additional security layer.
+
+\begin{enumerate}
+    \item \textbf{Docker Compose triggers container creation:} The Compose \ac{CLI} processes the \texttt{docker-compose.yml} file and sends requests to \texttt{dockerd}.
+    \item \textbf{dockerd delegates the request to ctrdac:} Instead of forwarding requests directly to \texttt{containerd}, \texttt{dockerd} communicates exclusively with \texttt{ctrdac}.
+    \item \textbf{ctrdac requests security validation:} Each request is evaluated by an external Admission Controller, ensuring compliance with predefined security policies.
+    \item \textbf{Admission Controller approves or denies execution:} The container properties are inspected, and a decision is made based on security constraints.
+    \item \textbf{Validated requests proceed to containerd:} If approved, \texttt{ctrdac} forwards the request to \texttt{containerd} for final execution; otherwise, execution is denied by throwing an error.
+\end{enumerate}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=\textwidth]{figures/Infrastructure_with_ctrdac.pdf}
+    \caption{System architecture with \texttt{ctrdac} and admission control, introducing security validation before container execution.}
+    \label{fig:enhanced_architecture}
+\end{figure}
+
+To illustrate the validation process, consider the following scenario:
+
+\begin{enumerate}
+    \item \textbf{User attempts to launch a malicious \ac{IAP}:} The User initiates a deployment using Docker Compose.
+    \item \textbf{Docker Compose communicates with the Docker \ac{CLI}:} Docker Compose does not create containers directly but translates the \texttt{docker-compose.yml} file into multiple API calls to \texttt{dockerd} via the Docker \ac{CLI}.
+    \item \textbf{\texttt{dockerd} creates the \texttt{ContainerCreate} request:} \texttt{dockerd} processes the \ac{CLI} commands and generates a \texttt{ContainerCreate} request for \texttt{containerd}.
+    \item \textbf{dockerd sends the request to ctrdac:} Since \texttt{ctrdac} is the security layer, it intercepts all container creation attempts.
+    \item \textbf{ctrdac translates \ac{OCI}-spec to Kubernetes \texttt{AdmissionReview} request:} Before validation, \texttt{ctrdac} converts the \ac{OCI}-spec from the \texttt{ContainerCreate} request into a Kubernetes \texttt{AdmissionReview} request.
+    \item \textbf{ctrdac requests policy validation:} The translated request is passed to the Admission Controller for evaluation.
+    \item \textbf{Admission Controller detects a violation:} The security policies identify the application as unauthorized and return a Kubernetes \texttt{AdmissionReview} response with deny.
+    \item \textbf{ctrdac blocks the request:} The container creation request does not proceed, and an error is forwarded to \texttt{containerd}.
+    \item \textbf{User receives an error message:} The system informs the User that the deployment was blocked due to security restrictions.
+\end{enumerate}
+
+This architecture strengthens security by enforcing policy validation at runtime without significantly impacting performance. Placing \texttt{ctrdac} between \texttt{dockerd} and \texttt{containerd} efficiently performs real-time security checks. \autoref{chapter:terms_definitions} provides further details on \texttt{ctrdac} and its role in the system.
+
+\section{ctrdac Installation}
+Integrating \texttt{ctrdac} requires manually configuring \texttt{dockerd} and \texttt{containerd} to route container creation requests through \texttt{ctrdac}. The following steps ensure proper functionality and enforce security policies in real-time.
+
+\begin{enumerate}
+    \item \textbf{Stop the Docker Daemon:} First, the Docker Daemon must be stopped to prevent it from controlling the container runtime. This step ensures full access to the runtime configuration.
+    
+    \item \textbf{Restart Containerd manually:} The container runtime service, \texttt{containerd}, is restarted independently to allow \texttt{ctrdac} to mediate communication between \texttt{dockerd} and \texttt{containerd}.
+
+    \item \textbf{Start \texttt{ctrdac} with a listener socket:} \texttt{ctrdac} is launched as an intermediary component, listening on a designated socket. This setup allows \texttt{dockerd} to forward container creation requests for validation before execution.
+
+    \item \textbf{Restart Docker Daemon with redirection to \texttt{ctrdac}:} Finally, \texttt{dockerd} is restarted and configured to communicate through \texttt{ctrdac}. This setup ensures that every container request passes the validation process before execution.
+\end{enumerate}
+This installation process integrates \texttt{ctrdac} seamlessly into the container execution flow, enabling real-time security validation without requiring changes to existing Docker commands or workflows.
+
+\section{Admission Control with Open Policy Agent}
+To integrate \ac{OPA} as the admission controller, start it in server mode so external services can send policy evaluation requests. Use the following command to launch \ac{OPA} in server mode with a designated policy directory:
+\begin{verbatim}
+opa run --server policies/
+\end{verbatim}
+In server mode, \ac{OPA} listens for incoming HTTP requests and evaluates policy decisions based on the rules defined in the specified directory. After launching, \ac{OPA} continuously runs in the background on the Linux machine, enforcing security policies in real time. By default, \ac{OPA} is accessible on \texttt{localhost:8181}, allowing external applications such as \texttt{ctrdac} to dynamically query policy decisions.
+
+\subsection{Policy Evaluation with Open Policy Agent and \texttt{ctrdac}}
+
+\texttt{ctrdac} sends a POST request containing an \texttt{AdmissionReview} JSON request to \ac{OPA} when it intercepts a container creation request. \ac{OPA} processes this JSON data using predefined security policies and returns a POST response with an \texttt{AdmissionReview} JSON response.
+
+As described in ~\autoref{chapter:terms_definitions}, \ac{OPA} plays a central role in enforcing policies by evaluating incoming requests against predefined rules. The \texttt{AdmissionReview} request generated by \texttt{ctrdac} includes all relevant details about the container:
+
+\begin{itemize}
+    \item The container image being used
+    \item Mounted volumes and their paths
+    \item Security context, including privilege levels and capabilities
+    \item The user and group IDs under which the container runs
+\end{itemize}
+
+An example of an \texttt{AdmissionReview} request sent by \texttt{ctrdac} to \ac{OPA}:
+\begin{minted}[
+    linenos=table,
+    breaklines,
+    frame=lines,
+    fontsize=\small,
+    tabsize=2,
+    breakanywhere
+    ]{json}
+{
+  "kind": "AdmissionReview",
+  "apiVersion": "admission.k8s.io/v1",
+  "request": {
+    "uid": "12345",
+    "kind": {"group": "", "version": "v1", "kind": "Pod"},
+    "object": {
+      "spec": {
+        "containers": [
+          {
+            "name": "example-container",
+            "image": "untrusted.registry/image",
+            "securityContext": {
+              "privileged": true,
+              "capabilities": {"add": ["CAP_SYS_ADMIN"]}
+            }
+          }
+        ]
+      }
+    }
+  }
+}
+\end{minted}
+
+\ac{OPA} evaluates this request against its predefined security policies and determines whether the container complies with the policies. It then generates an \texttt{AdmissionReview} response and sends it back to \texttt{ctrdac}. This response dictates whether the container creation should be allowed or denied. If denied, the response includes a detailed explanation, such as the presence of privileged execution or restricted host paths.
+
+An example of an \texttt{AdmissionReview} response generated by \ac{OPA}:
+
+\begin{minted}[
+    linenos=table,
+    breaklines,
+    frame=lines,
+    fontsize=\small,
+    tabsize=2,
+    breakanywhere
+    ]{json}
+{
+  "apiVersion": "admission.k8s.io/v1",
+  "kind": "AdmissionReview",
+  "response": {
+    "allowed": false,
+    "status": {
+      "message": "Container 'example-container' should not run as privileged and should not add capability 'CAP_SYS_ADMIN'."
+    }
+  }
+}
+\end{minted}
+
+Since \ac{OPA} dynamically generates the \texttt{AdmissionReview} response based on the defined security policies, designing and implementing these policies carefully is crucial.~\autoref{chapter:terms_definitions} already explains how \ac{OPA} uses the Rego policy language to enforce security constraints effectively. The following section will now explore how these policies are structured and implement dynamic security requirements.
+
+\section{Policy Implementation}
+The policy framework for enforcing container security is structured into multiple categories, ensuring modularity and maintainability.\ac{OPA} enables security enforcement using the Rego policy language, with the following directory structure for the policies:
+
+\begin{verbatim}
+policies/
+├── cia-triad
+│   ├── availability
+│   │   └── availability.rego
+│   ├── confidentiality
+│   │   └── confidentiality.rego
+│   └── integrity
+│       └── integrity.rego
+├── podsecurity-baseline
+│   └── baseline.rego
+├── podsecurity-restricted
+│   └── restricted.rego
+└── system
+    └── main.rego
+\end{verbatim}
+
+This structure separates security concerns into \ac{CIA}-triad and Pod Security policies, ensuring that different security aspects can be enforced independently.
+
+\subsection{Main Policy Execution}
+The \texttt{main.rego} file constructs the Kubernetes \texttt{AdmissionReview} response. As discussed in~\autoref{chapter:terms_definitions}, \ac{OPA} processes these requests using predefined policies written in Rego. Instead of evaluating security policies directly, it aggregates results from multiple security policies to decide whether to allow or deny a container. Each policy checks specific security aspects, and if any of them flag an issue, the response in the \texttt{AdmissionReview} request will be \texttt{allowed = false}. Conversely, if no violations are detected, \texttt{allowed = true} is returned.
+
+Example snippet from \texttt{main.rego}:
+
+\begin{lstlisting}[
+caption={Snippet from main.rego}, 
+language=rego
+]
+package system
+
+import rego.v1
+
+import data.policies["cia-triad"].availability
+import data.policies["cia-triad"].confidentiality
+import data.policies["cia-triad"].integrity
+import data.policies["podsecurity-baseline"] as baseline
+import data.policies["podsecurity-restricted"] as restricted
+
+main := {
+	"apiVersion": "admission.k8s.io/v1",
+	"kind": "AdmissionReview",
+	"response": response,
+}
+
+default uid := ""
+
+uid := input.request.uid
+
+response := {
+	"allowed": false,
+	"uid": uid,
+	"status": {"message": reason},
+} if {
+	# Put all the denys of the security levels you want to enforce
+	# Union the deny sets with the union operator "|"
+	# e.g. confidentiality, baseline = concat(", ", confidentiality.deny | baseline.deny)
+	reason := concat(", ", confidentiality.deny)
+	reason != ""
+} else := {
+	"allowed": true,
+	"uid": input.request.uid,
+}
+\end{lstlisting}
+
+This logic combines security concerns flagged by different policies into a single admission decision. \texttt{main.rego} evaluates multiple security policies from various categories, such as \texttt{cia-triad}, \texttt{podsecurity-baseline}, and \texttt{podsecurity-restricted}, to assess different aspects of container security. If any policy detects a violation, it appends a corresponding message to the \texttt{deny} set, which stores security warnings as strings.
+
+After evaluating all policies, the system concatenates the messages in the \texttt{deny} set into a single string. If this string is non-empty, it identifies a security violation and sets the response to \texttt{allowed = false}, denying the container execution. If it detects no violations, the \texttt{deny} set remains empty, resulting in \texttt{allowed = true}, allowing the container to run.
+
+This approach enforces multiple security layers simultaneously by unifying the \texttt{deny} sets from different policies with the union operator \texttt{|}. Its modular structure provides fine-grained control over container security while allowing flexible policy modification and expansion.
+
+\subsection{Security Policies}
+The policies are divided into two main categories:
+
+\begin{itemize}
+    \item \textbf{\ac{CIA}-Triad Policies}: Enforce Confidentiality, Integrity, and Availability.
+    \item \textbf{Pod Security Policies}: Ensure that containerized applications follow security best practices, as outlined in the official Kubernetes Pod Security Standards \cite{kubernetes_pod_security}.
+\end{itemize}
+
+Each category defines specific security measures and evaluates them when intercepting a container creation request. \autoref{chapter:evaluation} will discuss the rationale behind this categorization in greater detail and analyze the effectiveness of different security concerns. Each policy contains multiple rules, each checking for specific security violations.
+
+\clearpage
+
+\subsection{Example of a Rule}
+A typical rule enforcing confidentiality in \texttt{confidentiality.rego}:
+
+\begin{lstlisting}[
+caption={Rego rule from confidentiality.rego}, 
+language=rego
+]
+package policies["cia-triad"].confidentiality
+
+import rego.v1
+
+deny contains msg if {
+	input.request.object.spec.containers[0].securityContext.privileged == true
+	msg := sprintf(
+		"Confidentiality risk: Container '%v' should not be run as privileged.",
+		[input.request.object.spec.containers[0].name],
+	)
+}
+\end{lstlisting}
+
+This rule blocks the execution of privileged containers that could gain excessive access to system resources. In this example, the \texttt{deny} variable stores detected security violations as strings. If it identifies a security risk, it assigns a message describing the violation to \texttt{msg} and adds it to the \texttt{deny} set.
+
+The system analyzes the Kubernetes \texttt{AdmissionReview} request by checking the container's \texttt{securityContext} field. If it detects \texttt{privileged} set to \texttt{true}, indicating escalated privileges, it generates a message and appends it to the \texttt{deny} set. Multiple security rules contribute messages to the \texttt{deny} set, enabling layered security enforcement.
+
+\texttt{main.rego} uses the \texttt{deny} set to determine the final admission decision. The next chapter will further explore the rationale behind these security categories and analyze their impact on security enforcement.
