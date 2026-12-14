@@ -5,18 +5,18 @@ app = Flask(__name__)
 
 @app.route('/webhook', methods=['POST'])
 def webhook():
-    # JSON-Payload abrufen
+    # Read the AdmissionReview that ctrdac sent
     payload = request.get_json()
     
-    # Payload ausgeben (als valides JSON)
+    # Print it as valid JSON
     print("Received Payload:", dumps(payload, indent=4))
     
-    # Payload in eine Datei schreiben (mit sofortiger Aktualisierung)
+    # Write it to payload.json, flushed at once so it can be inspected while ctrdac waits
     with open("payload.json", "w") as jsonfile:
         jsonfile.write(dumps(payload, indent=4))
-        jsonfile.flush()  # Direkt auf die Festplatte schreiben
+        jsonfile.flush()  # Write to disk immediately
     
-    # Dummy-Antwort zurückgeben
+    # Allow every container: this webhook only captures payloads
     return jsonify({"allowed": True, "status": "OK"})
 
 if __name__ == '__main__':

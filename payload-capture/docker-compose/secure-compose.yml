@@ -7,11 +7,11 @@ services:
     command: ["tail", "-f", "/dev/null"]
     security_opt:
       - no-new-privileges:true
-    user: "1000:1000" # Setzt Benutzer und Gruppe (z. B. UID 1000, GID 1000)
+    user: "1000:1000" # Runs as an unprivileged user and group (UID 1000, GID 1000)
     cap_add:
-      - NET_BIND_SERVICE # Falls spezielle Berechtigungen nötig sind
+      - NET_BIND_SERVICE # The only capability kept
     cap_drop:
-      - ALL              # Entfernt alle unnötigen Berechtigungen
+      - ALL              # Drops every other capability
     volumes:
       - ./data:/data
     working_dir: /data

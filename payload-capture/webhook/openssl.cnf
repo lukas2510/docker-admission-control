@@ -11,11 +11,11 @@ ST = State
 L = City
 O = MyOrg
 OU = MyOrgUnit
-CN = 10.0.2.15  # IP-Adresse als CN
+CN = 10.0.2.15  # IP address of the VM as the common name
 
 [ v3_ca ]
 subjectAltName = @alt_names
 
 [ alt_names ]
-IP.1 = 10.0.2.15  # IP-Adresse im SAN
-DNS.1 = localhost  # optional, falls du auch DNS-Namen verwenden willst
+IP.1 = 10.0.2.15  # the same IP address as subject alternative name
+DNS.1 = localhost  # optional, if the webhook is also reached by name

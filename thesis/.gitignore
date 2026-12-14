@@ -26,3 +26,5 @@
 # Keep compiled PDFs in build/, ignore other latexmk output there
 build/*
 !build/*.pdf
+_minted*/
+*.minted

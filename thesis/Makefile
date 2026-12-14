@@ -5,6 +5,15 @@ OUT  := build
 pdf:
 	+latexmk -interaction=nonstopmode -outdir="$(OUT)" -pdf -halt-on-error -jobname="$(jobname)" $(FILE)
 
+# TeX Live in Docker, pinned by digest, so the build needs no local TeX installation.
+# minted needs -shell-escape to run its highlighter.
+TEXLIVE := texlive/texlive@sha256:4817e449593b3a0ae547200910a337721633926d5dbcd3116ec718e3be1f988d
+
+.PHONY: docker
+docker:
+	docker run --rm --user "$$(id -u):$$(id -g)" -e HOME=/tmp -v "$(CURDIR):/work" -w /work $(TEXLIVE) \
+		latexmk -pdf -shell-escape -halt-on-error -interaction=nonstopmode -outdir="$(OUT)" -e '$$success_cmd=""' $(FILE)
+
 .PHONY: watch
 watch:
 	+latexmk -interaction=nonstopmode -outdir="$(OUT)" -pdf -pvc -halt-on-error -jobname="$(jobname)" $(FILE)

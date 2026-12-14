@@ -2,3 +2,5 @@
 logs/
 request.json
 response.json
+# ctrdac binary, built from github.com/google/ctrdac (see README)
+/ctrdac

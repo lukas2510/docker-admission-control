@@ -18,7 +18,7 @@
   giveninits,
   uniquename=init]{biblatex}
 \usepackage{graphicx}
-\usepackage{scrhack} % necessary for listings package
+% No scrhack: its listings hack and minted (through float) would both register the list of listings (lol) with tocbasic, which is an error.
 \usepackage{listings}
 \usepackage{lstautogobble}
 \usepackage{tikz}
